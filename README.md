@@ -27,3 +27,7 @@ assets/             default character GLBs (base64 JSON)
 ```
 
 Scripts are plain (non-module) files that share one global scope, so keep the load order in `index.html`.
+
+## Earth Warrior character
+
+`assets/vyra_character.json` is a GLB (base64) built headlessly with Blender's `bpy` (`pip install bpy`) by `tools/build_earth_warrior.py`: baggy cargo pants, gold-trimmed sash with tabards and amber belt gem, buckled boots, bracers, armbands, curly dark hair and glowing earth-veins, all skinned to the existing humanoid rig. The script expects the base VYRA GLB at `/tmp/claude-0/vc.glb` (edit the paths at the top/bottom). `glb.js` skips the old procedural `dressVyra` accessories when the model contains `EW_Hair`.

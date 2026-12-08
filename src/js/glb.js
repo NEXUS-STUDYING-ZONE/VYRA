@@ -94,7 +94,7 @@ function ueRig(model,wrap,k){
 }
 /* VYRA_Character details: element-gem belt, tabard flaps, bracers, headband, scarf. Mounted on bones, sized from the mesh. */
 function dressVyra(m){
-  if(!m.getObjectByName('SuperHero_Male'))return null;
+  if(!m.getObjectByName('SuperHero_Male')||m.getObjectByName('EW_Hair'))return null;
   const B=n=>m.getObjectByName(n);
   const pelvis=B('pelvis'),head=B('Head'),neck=B('neck_01'),laL=B('lowerarm_l'),laR=B('lowerarm_r');
   if(!(pelvis&&head&&neck&&laL&&laR))return null;
