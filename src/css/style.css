@@ -1,0 +1,45 @@
+/* Layout concept: full-bleed 3D stage. Title and status pinned top, virtual joystick bottom-left, tool cluster bottom-right. */
+:root{
+  --ink:#17130f; --panel:rgba(12,10,9,.8); --line:rgba(201,162,75,.42);
+  --sand:#e8c98a; --fg:#f4ead7; --muted:#c9b995;
+  --fire:#d9532b; --water:#3b8ed0; --earth:#7a9a3c; --air:#e8eef0;
+  --font-display:'Marcellus',Georgia,serif; --font-ui:'Cairo',system-ui,-apple-system,'Segoe UI',sans-serif;
+  color-scheme:dark;
+}
+html{box-sizing:border-box;height:100%}
+*,*::before,*::after{box-sizing:inherit}
+body{height:100%;margin:0;background:var(--ink);color:var(--fg);font-family:var(--font-ui);overflow:hidden;
+  touch-action:none;user-select:none;-webkit-user-select:none}
+#app{position:relative;width:100%;height:100%;min-height:420px;overflow:hidden}
+#c{position:absolute;inset:0;width:100%;height:100%;display:block;outline:none}
+.top{position:absolute;top:12px;left:max(16px,env(safe-area-inset-left,0px));right:max(16px,env(safe-area-inset-right,0px));
+  display:flex;justify-content:space-between;align-items:flex-start;gap:12px;pointer-events:none;flex-wrap:wrap}
+.brand{display:flex;flex-direction:column;gap:2px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 14px}
+.brand b{font-family:var(--font-display);font-size:1.35rem;letter-spacing:.34em;color:var(--sand);font-weight:400;text-shadow:0 0 14px rgba(232,201,138,.45)}
+.brand span{font-size:.78rem;color:var(--muted)}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:.78rem;color:var(--muted);font-variant-numeric:tabular-nums}
+#joy{position:absolute;left:max(20px,env(safe-area-inset-left,0px));bottom:max(24px,env(safe-area-inset-bottom,0px));
+  width:132px;height:132px;border-radius:50%;background:rgba(23,19,15,.45);border:2px solid var(--line);touch-action:none}
+#joy::before{content:"";position:absolute;inset:34px;border-radius:50%;border:1px dashed rgba(232,201,138,.25)}
+#knob{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,#f3d99c,#b98a43);border:2px solid #f0dca8;box-shadow:0 4px 12px rgba(0,0,0,.5)}
+.tools{position:absolute;right:max(16px,env(safe-area-inset-right,0px));bottom:max(24px,env(safe-area-inset-bottom,0px));
+  display:flex;flex-direction:column;gap:8px;align-items:stretch;width:150px}
+.btn{min-height:44px;padding:6px 12px;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:10px;
+  font:600 .88rem var(--font-ui);cursor:pointer;touch-action:manipulation}
+.btn:hover{border-color:var(--sand)}
+.btn[aria-pressed="true"]{background:rgba(217,83,43,.28);border-color:var(--fire)}
+.btn:focus-visible{outline:2px solid var(--sand);outline-offset:2px}
+.row{display:flex;gap:8px}.row .btn{flex:1;padding:6px 0}
+.info{position:absolute;top:84px;left:max(16px,env(safe-area-inset-left,0px));max-width:min(260px,calc(100% - 32px));
+  background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px;font-size:.78rem;line-height:1.7;color:var(--muted);pointer-events:none}
+.info b{color:var(--sand);font-weight:600}
+#vig{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 52%,rgba(0,0,0,0) 46%,rgba(4,3,5,.66) 100%)}
+#grain{position:absolute;inset:-50%;pointer-events:none;opacity:.2;mix-blend-mode:overlay;animation:gr 1s steps(5) infinite}
+@keyframes gr{0%{transform:translate(0,0)}20%{transform:translate(-6%,4%)}40%{transform:translate(5%,-7%)}60%{transform:translate(-4%,-3%)}80%{transform:translate(7%,6%)}100%{transform:translate(0,0)}}
+#c{filter:contrast(1.07) saturate(.86)}
+#loading{position:absolute;inset:0;display:grid;place-items:center;background:var(--ink);color:var(--sand);font-family:var(--font-display);letter-spacing:.2em;transition:opacity .5s}
+#loading.done{opacity:0;pointer-events:none}
+@media (max-width:520px){.info{display:none}.tools{width:128px}#joy{width:116px;height:116px}}
+@media (prefers-reduced-motion:reduce){#loading{transition:none}#grain{animation:none}}
