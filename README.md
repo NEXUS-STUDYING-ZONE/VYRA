@@ -23,11 +23,11 @@ src/js/
   physics.js        Rapier with built-in fallback
   loop.js           frame loop, camera follow, effects
   main.js           start-up + debug hook (window.VYRA)
-assets/             default character GLBs (base64 JSON)
+assets/character.json  Earth Warrior (rigged GLB, base64 JSON)
 ```
 
 Scripts are plain (non-module) files that share one global scope, so keep the load order in `index.html`.
 
-## Earth Warrior character
+## Character
 
-`assets/vyra_character.json` is a GLB (base64) built headlessly with Blender's `bpy` (`pip install bpy`) by `tools/build_earth_warrior.py`: baggy cargo pants, gold-trimmed sash with tabards and amber belt gem, buckled boots, bracers, armbands, curly dark hair and glowing earth-veins, all skinned to the existing humanoid rig. The script expects the base VYRA GLB at `/tmp/claude-0/vc.glb` (edit the paths at the top/bottom). `glb.js` skips the old procedural `dressVyra` accessories when the model contains `EW_Hair`.
+`assets/character.json` is the Earth Warrior: a textured, rigged GLB (base64) generated from the concept art. Its bones were renamed to the UE-style names (`pelvis`, `spine_01-03`, `thigh_l`, `calf_l`, ...) so `ueRig` in `glb.js` drives the idle/walk/run/jump/crouch animation procedurally. Use the in-game "replace with GLB" button to test another rigged character.

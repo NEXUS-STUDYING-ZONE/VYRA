@@ -92,82 +92,12 @@ function ueRig(model,wrap,k){
     pose(hdL,[[X,-.14-.18*g]]);pose(hdR,[[X,-.14-.18*g]]);
   };
 }
-/* VYRA_Character details: element-gem belt, tabard flaps, bracers, headband, scarf. Mounted on bones, sized from the mesh. */
-function dressVyra(m){
-  if(!m.getObjectByName('SuperHero_Male')||m.getObjectByName('EW_Hair'))return null;
-  const B=n=>m.getObjectByName(n);
-  const pelvis=B('pelvis'),head=B('Head'),neck=B('neck_01'),laL=B('lowerarm_l'),laR=B('lowerarm_r');
-  if(!(pelvis&&head&&neck&&laL&&laR))return null;
-  m.updateMatrixWorld(true);
-  const mq=new THREE.Quaternion();m.getWorldQuaternion(mq);
-  const inv=new THREE.Matrix4(),bq=new THREE.Quaternion(),v=new THREE.Vector3();
-  function mount(bone,x,y,z){const g=new THREE.Group();bone.add(g);inv.copy(bone.matrixWorld).invert();
-    g.position.copy(v.set(x,y,z).applyMatrix4(m.matrixWorld).applyMatrix4(inv));bone.getWorldQuaternion(bq);g.quaternion.copy(bq.invert().multiply(mq));return g}
-  const M=(c,r=.85,me=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:me,side:THREE.DoubleSide});
-  const red=M(PAL.cloth),dark=M(PAL.clothDark),gold=M(PAL.gold,.35,.7),leather=M(PAL.leather,.8),white=M(0xe9e2d0);
-  const add=(p,geo,mat,x=0,y=0,z=0)=>{const o=new THREE.Mesh(geo,mat);o.position.set(x,y,z);o.castShadow=true;p.add(o);return o};
-  const sways=[];
-  const sway=(parent,x,y,z,base,k1,k2,ph)=>{const piv=new THREE.Group();piv.position.set(x,y,z);parent.add(piv);sways.push({piv,base,k1,k2,ph});return piv};
-  /* trousers: the supplied mesh is only three rings, so it is hidden and rebuilt as smooth cloth following the leg bones */
-  m.traverse(o=>{if(o.isMesh&&o.geometry&&o.geometry.attributes.position.count===420)o.visible=false});
-  {
-    const cloth=new THREE.MeshStandardMaterial({color:0x151a2e,roughness:.92}),patch=M(PAL.leather,.8),wrap=new THREE.MeshStandardMaterial({color:0x6b5a3c,roughness:.9});
-    const seg=(bone,len,r0,r1,r2)=>{            /* tube from the bone origin (r0) to its child (r1), flared hem r2 over the last 12% */
-      const geo=new THREE.CylinderGeometry(r1,r0,len,16,3,true);geo.translate(0,len/2,0);
-      const p=geo.attributes.position;for(let i=0;i<p.count;i++){const y=p.getY(i)/len;if(y>.88&&r2){const f=(y-.88)/.12,sc=1+(r2/r1-1)*f;p.setX(i,p.getX(i)*sc);p.setZ(i,p.getZ(i)*sc)}}
-      geo.computeVertexNormals();
-      const tube=new THREE.Mesh(geo,cloth);tube.castShadow=true;bone.add(tube);return tube};
-    [['thigh_l','calf_l','foot_l'],['thigh_r','calf_r','foot_r']].forEach(([a,b,c])=>{
-      const th=B(a),ca=B(b),ft=B(c);if(!(th&&ca&&ft))return;
-      const lt=ca.position.length(),lc=ft.position.length();
-      seg(th,lt,.112,.088);
-      const cv=seg(ca,lc,.087,.066,.088);
-      /* knee patch */
-      const kp=new THREE.Mesh(new THREE.SphereGeometry(.07,12,8),patch);kp.scale.set(1.05,.55,1.05);kp.position.set(0,0,.0);ca.add(kp);
-      /* leg wraps */
-      [.36,.5,.64].forEach(f=>{const r=new THREE.Mesh(new THREE.TorusGeometry(.082-f*.02,.007,6,20),wrap);r.rotation.x=Math.PI/2;r.position.y=lc*f+0;ca.add(r)});
-      /* torn hem tatters */
-      for(let i=0;i<5;i++){const a=i/5*Math.PI*2+.3,tt=new THREE.Mesh(new THREE.ConeGeometry(.018,.06+rnd()*.05,4),cloth);tt.rotation.x=Math.PI;tt.position.set(Math.cos(a)*.088,lc-.015,Math.sin(a)*.088);ca.add(tt)}
-    });
-    /* hip block, so the thigh tubes join into one pair of trousers */
-    const hip=new THREE.Mesh(new THREE.SphereGeometry(1,18,12),cloth);hip.scale.set(.205,.15,.17);hip.castShadow=true;
-    const hg=mount(pelvis,0,1.01,-.03);hg.add(hip);
-  }
-  /* belt, gems, buckle */
-  const rx=.18,rz=.132,cz=.008,by=1.115,P=mount(pelvis,0,by,cz);
-  add(P,new THREE.CylinderGeometry(1,1,.075,28,1,true),red).scale.set(rx,1,rz);
-  ELKEYS.forEach((k,i)=>{const a=(i-1.5)*.36,gm=new THREE.MeshStandardMaterial({color:EL[k],emissive:EL[k],emissiveIntensity:.6,roughness:.3});
-    add(P,new THREE.SphereGeometry(.02,10,8),gm,Math.sin(a)*(rx+.004),0,Math.cos(a)*(rz+.004))});
-  add(P,new THREE.BoxGeometry(.05,.05,.012),gold,0,0,rz+.006);
-  /* tabard flaps and one long side sash */
-  const ff=sway(P,0,-.035,rz+.004,0,.65,.05,0);add(ff,new THREE.BoxGeometry(.15,.36,.012),red,0,-.18,0);add(ff,new THREE.BoxGeometry(.15,.025,.016),gold,0,-.35,0);
-  const bf=sway(P,0,-.035,-rz+cz*0-.004,0,.75,.05,1.3);add(bf,new THREE.BoxGeometry(.17,.42,.012),dark,0,-.21,0);add(bf,new THREE.BoxGeometry(.17,.025,.016),gold,0,-.41,0);
-  const sd=sway(P,rx+.004,-.02,.02,0,.9,.1,2.1);add(sd,new THREE.BoxGeometry(.05,.5,.01),red,0,-.25,0);
-  /* bracers + wrist rings, both forearms */
-  [[laL,1],[laR,-1]].forEach(([bone,_])=>{
-    v.set(0,0,0);bone.getWorldPosition(v);const s=Math.sign(v.x)||1;
-    const g=mount(bone,s*.585,1.443,-.083);
-    const br=add(g,new THREE.CylinderGeometry(1,.9,.12,18,1,true),leather);br.rotation.z=Math.PI/2*-s;br.scale.set(.064,1,.056);
-    const ring=add(g,new THREE.TorusGeometry(.046,.008,8,18),gold,s*.075,.004,.012);ring.rotation.y=Math.PI/2;
-    const ring2=add(g,new THREE.TorusGeometry(.057,.008,8,18),gold,-s*.06,-.002,0);ring2.rotation.y=Math.PI/2;
-  });
-  /* headband + tails */
-  const H=mount(head,0,1.752,.002);
-  const hb=add(H,new THREE.TorusGeometry(.104,.012,8,32),red);hb.rotation.x=Math.PI/2;hb.scale.set(1,1.04,1);
-  add(H,new THREE.BoxGeometry(.045,.03,.012),gold,0,0,.112);
-  const ht=sway(H,0,0,-.104,.35,.7,.08,.6);[-1,1].forEach(sx=>{const t=add(ht,new THREE.BoxGeometry(.028,.2,.006),red,sx*.022,-.1,0);t.rotation.z=sx*.08});
-  /* scarf + tail */
-  const N=mount(neck,0,1.588,-.008);
-  const sc=add(N,new THREE.TorusGeometry(.082,.024,10,24),white);sc.rotation.x=Math.PI/2;
-  const st=sway(N,0,0,-.085,.15,.9,.07,1.9);add(st,new THREE.BoxGeometry(.07,.34,.012),white,0,-.17,0);
-  return {update(speed,t){const sf=Math.min(1,speed/6+motion.aw*.7);
-    for(const w of sways)w.piv.rotation.x=w.base*.2+sf*w.k1+Math.sin(t*3+w.ph)*w.k2*(.4+sf)}};
-}
 function adoptGLTF(gltf){
   const m=gltf.scene,box=new THREE.Box3().setFromObject(m),k=CHAR_H/(box.max.y-box.min.y);
   const wrap=new THREE.Group();wrap.add(m);m.scale.multiplyScalar(k);m.position.y=-box.min.y*k;
   m.traverse(o=>{if(o.isMesh){o.castShadow=true;o.frustumCulled=false;
-    if(/Trousers|Hair|Eyes|Eyebrows/.test(o.name)&&o.material){o.material.polygonOffset=true;o.material.polygonOffsetFactor=-2;o.material.polygonOffsetUnits=-2}}});
+    if(o.material){o.material.roughness=Math.max(o.material.roughness||0,.8);o.material.metalness=Math.min(o.material.metalness||0,.1);if(o.material.color)o.material.color.multiplyScalar(.75)}
+    if(/Hair|Eyes|Eyebrows/.test(o.name)&&o.material){o.material.polygonOffset=true;o.material.polygonOffsetFactor=-2;o.material.polygonOffsetUnits=-2}}});
   let tick=null;
   const loco=ueRig(m,wrap,k);
   if(gltf.animations&&gltf.animations.length){
@@ -178,14 +108,12 @@ function adoptGLTF(gltf){
     else tick=(dt,speed)=>{const want=speed>.5?(acts.walk||acts.idle||cur):(acts.idle||acts.walk||cur);
       if(want!==cur){want.reset().play();cur.crossFadeTo(want,.25,false);cur=want}mx.update(dt)};
   }else{tick=loco||boneCharacter(m,k)}
-  const dress=dressVyra(m);
-  if(dress&&tick){const base=tick;tick=(dt,speed,t)=>{base(dt,speed,t);dress.update(speed,t)}}
   return {root:wrap,update:tick||function(){}};
 }
 const glbBtn=$('glb');
 async function loadDefaultCharacter(){
   try{await ensureLoader()}catch(_){return}
-  for(const url of ['assets/vyra_character.json','assets/fighter.json']){
+  for(const url of ['assets/character.json']){
     try{
       const r=await fetch(url);if(!r.ok)continue;
       const bin=atob((await r.json()).data),u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
