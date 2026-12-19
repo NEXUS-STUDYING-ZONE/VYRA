@@ -10,7 +10,11 @@ function ensureLoader(){
    Everything is expressed in character space, so bone roll does not matter. Layers: idle weight shift + breathing + fidgets,
    gait synced to ground speed (no foot sliding), upper-body counter rotation, head stabilisation, and crouch / jump / landing. */
 function ueRig(model,wrap,k){
-  const B=n=>model.getObjectByName(n),pair=n=>[B(n+'_l'),B(n+'_r')];
+  const ALIAS={pelvis:'spine',spine_01:'spine001',spine_02:'spine002',spine_03:'spine003',neck_01:'spine004',Head:'spine006'};
+  for(const [a,b] of [['clavicle','shoulder'],['upperarm','upper_arm'],['lowerarm','forearm'],['hand','hand'],['thigh','thigh'],['calf','shin'],['foot','foot'],['ball','toe']])
+    {ALIAS[a+'_l']=b.replace('.','')+'L';ALIAS[a+'_r']=b.replace('.','')+'R'}
+  /* the model may use UE-style names or the Rigify-style names of the ozz skeleton (spine, thigh.L, shin.L ...) */
+  const B=n=>model.getObjectByName(n)||model.getObjectByName(ALIAS[n]||'#'),pair=n=>[B(n+'_l'),B(n+'_r')];
   const pelvis=B('pelvis'),s1=B('spine_01'),s2=B('spine_02'),s3=B('spine_03'),neck=B('neck_01'),head=B('Head');
   const [thL,thR]=pair('thigh'),[caL,caR]=pair('calf'),[ftL,ftR]=pair('foot'),[cvL,cvR]=pair('clavicle'),
         [uaL,uaR]=pair('upperarm'),[laL,laR]=pair('lowerarm'),[hdL,hdR]=pair('hand');
@@ -70,6 +74,7 @@ function ueRig(model,wrap,k){
   };
 }
 function adoptGLTF(gltf){
+  {const ic=gltf.scene.getObjectByName('Icosphere');if(ic)ic.parent.remove(ic)}   /* helper mesh exported with the model */
   const m=gltf.scene,box=new THREE.Box3().setFromObject(m),k=CHAR_H/(box.max.y-box.min.y);
   const wrap=new THREE.Group();wrap.add(m);m.scale.multiplyScalar(k);m.position.y=-box.min.y*k;
   m.traverse(o=>{if(o.isMesh){o.castShadow=true;o.frustumCulled=false;
@@ -85,7 +90,31 @@ function adoptGLTF(gltf){
     else tick=(dt,speed)=>{const want=speed>.5?(acts.walk||acts.idle||cur):(acts.idle||acts.walk||cur);
       if(want!==cur){want.reset().play();cur.crossFadeTo(want,.25,false);cur=want}mx.update(dt)};
   }else{tick=loco||function(){}}
-  return {root:wrap,update:tick||function(){}};
+  let walk=null;ozzReady().then(o=>{if(o)walk=ozzWalker(o,m)});
+  const base=tick||function(){};
+  return {root:wrap,update:(dt,speed,t)=>{base(dt,speed,t);if(walk)walk(dt,speed)}};
+}
+/* ---- ozz-animation (original C++ library compiled to WebAssembly): sampled walk cycle drives the bones ---- */
+let ozzP=null;
+function ozzReady(){
+  return ozzP||(ozzP=(async()=>{
+    await new Promise((res,rej)=>{if(window.Ozz)return res();const sc=document.createElement('script');sc.src='src/vendor/ozz.js';sc.onload=res;sc.onerror=rej;document.head.appendChild(sc)});
+    const o=await Ozz.load('src/vendor/ozz.wasm'),f=async u=>new Uint8Array(await (await fetch(u)).arrayBuffer());
+    o.loadSkeleton(await f('assets/ozz/skeleton.ozz'));o.walk=o.loadAnimation(await f('assets/ozz/walk.ozz'));return o})().catch(()=>null));
+}
+function ozzWalker(o,m){
+  const bones=o.names.map(n=>m.getObjectByName(n.replace(/[\[\].:\/]/g,'')));
+  if(bones.filter(Boolean).length<o.jointCount*.8)return null;
+  const dur=o.duration(o.walk),q=new THREE.Quaternion(),p=new THREE.Vector3();let ph=0;
+  return (dt,speed)=>{
+    const air=Math.min(1,motion.cw+motion.aw+motion.lw),w=(x=>x*x*(3-2*x))(clamp((speed-.4)/.8,0,1))*(1-air);
+    if(w<.01)return;
+    ph+=dt*clamp(speed/2,.5,2.6)/dur;
+    const e=o.evaluate([{id:o.walk,ratio:ph,weight:1}],false);if(!e)return;const L=e.locals;
+    for(let j=0;j<bones.length;j++){const b=bones[j];if(!b)continue;
+      q.set(L[j*10+3],L[j*10+4],L[j*10+5],L[j*10+6]);b.quaternion.slerp(q,w);
+      if(j===0){p.set(L[0],L[1],L[2]);b.position.lerp(p,w)}}
+  };
 }
 const glbBtn=$('glb');
 async function loadDefaultCharacter(){
