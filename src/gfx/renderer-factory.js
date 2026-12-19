@@ -3,7 +3,7 @@ import { gfx } from './state.js';
 import { detectCapabilities } from './capabilities.js';
 import { PROFILES, TIERS, effectivePixelRatio } from './quality.js';
 
-const WEBGPU_AUTO = false;
+const WEBGPU_AUTO = true;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 /** Order in which backends are tried. WebGPU is only attempted when an adapter was actually found. */
@@ -12,7 +12,7 @@ function plan(caps) {
   if (o === 'webgl2') return ['webgl2'];
   if (o === 'webgpu') return ['webgpu', 'webgl2'];
   const list = [];
-  // TEMPORARY: WebGPU is opt-in (?renderer=webgpu) until its output is verified on real hardware (headless SwiftShader renders black).
+  // WebGPU first when an adapter exists; ?renderer=webgl2 forces the fallback.
   if (WEBGPU_AUTO && caps.webgpu && !caps.webgpu.isFallback) list.push('webgpu');
   if (caps.webgl2) list.push('webgl2');
   return list;

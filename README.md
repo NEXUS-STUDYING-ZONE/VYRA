@@ -57,3 +57,14 @@ Requires Emscripten >= 3.1.50. The output is written to `editor/`. The source wa
 ## Animation
 
 The arena character is animated procedurally by `ueRig` in `glb.js` (idle, walk/run synced to ground speed, jump, crouch). The previous ozz-based walk cycle was removed in favour of the `ozz-combat` runtime used by the editor.
+
+
+## Running (three.js r187 + Vite)
+```
+npm install
+npm run dev        # http://localhost:5173  (game)   /editor/index.html (character editor)
+npm run build      # -> dist/
+```
+Renderer: `src/gfx/` picks WebGPU when an adapter exists, otherwise WebGPURenderer's WebGL2 backend. Force with `?renderer=webgl2` / `?renderer=webgpu`, quality with `?quality=low|medium|high`.
+Game scripts in `src/js/` are still joined into one module by `vite.config.js` (`virtual:vyra-game`).
+Static assets live in `public/assets/`.
