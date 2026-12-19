@@ -1,6 +1,7 @@
 'use strict';
 /* ============ 4. MATERIALS (procedural, palette-tinted, colour + baked relief) ============ */
-const hexRGB=h=>{const c=new THREE.Color(h);return [c.r*255,c.g*255,c.b*255]};
+/* canvas painting needs the sRGB values; with colour management on, Color.r/g/b are linear, so read them back as sRGB */
+const hexRGB=h=>{const o=new THREE.Color(h).getRGB({r:0,g:0,b:0},THREE.SRGBColorSpace);return [o.r*255,o.g*255,o.b*255]};
 const shade=(hex,k)=>{const c=hexRGB(hex);return `rgb(${clamp(c[0]*k,0,255)|0},${clamp(c[1]*k,0,255)|0},${clamp(c[2]*k,0,255)|0})`};
 /* colour map + height map drawn together; gb is pre-scaled so both use the same coordinates */
 function texPair(w,h,draw,o={}){
@@ -9,7 +10,7 @@ function texPair(w,h,draw,o={}){
   const g=c.getContext('2d'),gb=b.getContext('2d');gb.scale(bw/w,bh/h);gb.fillStyle='#808080';gb.fillRect(0,0,w,h);
   draw(g,gb,w,h);
   const map=new THREE.CanvasTexture(c),bump=new THREE.CanvasTexture(b);
-  map.encoding=THREE.sRGBEncoding;map.anisotropy=bump.anisotropy=maxAniso;
+  map.colorSpace=THREE.SRGBColorSpace;map.anisotropy=bump.anisotropy=maxAniso;
   if(o.repeat)[map,bump].forEach(t=>t.wrapS=t.wrapT=THREE.RepeatWrapping);
   return {map,bump};
 }
@@ -93,9 +94,12 @@ const floorT=texPair(2560,1707,(g,gb,w,h)=>{
 const detailTex=(function(){const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d'),d=g.createImageData(256,256);
   for(let i=0;i<d.data.length;i+=4){const v=118+Math.floor(rnd()*72);d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=255}
   g.putImageData(d,0,0);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=maxAniso;return t})();
-const sandMat=new THREE.MeshStandardMaterial({map:floorT.map,bumpMap:floorT.bump,bumpScale:1.0,roughness:.97});
-sandMat.onBeforeCompile=sh=>{sh.uniforms.detailMap={value:detailTex};
-  sh.fragmentShader='uniform sampler2D detailMap;\n'+sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n float dd=texture2D(detailMap,vUv*vec2(48.0,32.0)).r; diffuseColor.rgb*=0.78+0.5*dd;')};
+/* TSL node materials replace the old GLSL onBeforeCompile patches (those only worked on the classic WebGL renderer).
+   `materialColor` is material.color * map, so the nodes below modulate the normal albedo. */
+const {texture:tslTexture,uv:tslUV,vec2:tslVec2,vec3:tslVec3,vec4:tslVec4,float:tslFloat,mix:tslMix,smoothstep:tslSmooth,positionWorld:tslPosW,materialColor:tslAlbedo}=TSL;
+const sandMat=new THREE.MeshStandardNodeMaterial({map:floorT.map,bumpMap:floorT.bump,bumpScale:1.0,roughness:.97});
+/* fine grain at 48x32 tiling so the sand does not look smooth up close */
+sandMat.colorNode=(()=>{const dd=tslTexture(detailTex,tslUV().mul(tslVec2(48,32))).r;return tslVec4(tslAlbedo.rgb.mul(dd.mul(.5).add(.78)),tslAlbedo.a)})();
 
 /* ---- ashlar walls: coursed blocks of varied length, chiselled edges, pitting, water stains ---- */
 const wallT=texPair(1024,1024,(g,gb,w,h)=>{
@@ -111,9 +115,9 @@ const wallT=texPair(1024,1024,(g,gb,w,h)=>{
     if(rnd()<.12)crackLine(g,gb,ix+rnd()*iw,iy,ih,Math.PI/2+(rnd()-.5),1.4);
     x+=L}}
 },{repeat:true,bw:1024,bh:1024});
-const stoneMat=new THREE.MeshStandardMaterial({map:wallT.map,bumpMap:wallT.bump,bumpScale:1.4,roughness:.93});
+const stoneMat=new THREE.MeshStandardNodeMaterial({map:wallT.map,bumpMap:wallT.bump,bumpScale:1.4,roughness:.93});
 const colMap=wallT.map.clone(),colBump=wallT.bump.clone();colMap.repeat.set(1.6,4);colBump.repeat.set(1.6,4);colMap.needsUpdate=colBump.needsUpdate=true;
-const colMat=new THREE.MeshStandardMaterial({map:colMap,bumpMap:colBump,bumpScale:1.4,roughness:.93});
+const colMat=new THREE.MeshStandardNodeMaterial({map:colMap,bumpMap:colBump,bumpScale:1.4,roughness:.93});
 
 /* ---- carved slabs for cover blocks: bevelled frame, chiselled panel, optional glyph or cracks ---- */
 function drawSlab(g,gb,w,h,o){
@@ -204,14 +208,22 @@ const darkMetal=new THREE.MeshStandardMaterial({color:0x2c2a28,roughness:.6,meta
 /* Souls-like grade: desaturated, cool stone; ash-dusted floor; aged wood */
 stoneMat.color.setRGB(.56,.58,.66);colMat.color.setRGB(.56,.58,.66);sandMat.color.setRGB(.66,.61,.54);
 slabMats.forEach(m=>m.color.setRGB(.6,.6,.68));crateMats.forEach(m=>m.color.setRGB(.7,.63,.56));stoneCapMat.color.set(0x4d4942);
-function grime(m){m.onBeforeCompile=sh=>{
-  sh.vertexShader='varying vec3 vWp;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vWp=(modelMatrix*vec4(transformed,1.0)).xyz;');
-  sh.fragmentShader='varying vec3 vWp;\n'+sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n float gh=vWp.y; diffuseColor.rgb*=mix(vec3(.6,.82,.52),vec3(1.0),smoothstep(0.0,3.2,gh)); diffuseColor.rgb*=mix(1.0,.42,smoothstep(9.0,16.0,gh));')}}
+/* mossy tint near the floor and darkening towards the ceiling, driven by world height */
+function grime(m){const gh=tslPosW.y;
+  m.colorNode=tslVec4(tslAlbedo.rgb.mul(tslMix(tslVec3(.6,.82,.52),tslVec3(1,1,1),tslSmooth(0,3.2,gh))).mul(tslMix(tslFloat(1),tslFloat(.42),tslSmooth(9,16,gh))),tslAlbedo.a)}
 grime(stoneMat);grime(colMat);
 /* glow sprites (cheap bloom) */
 const haloTex=(function(){const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d'),r=g.createRadialGradient(64,64,0,64,64,64);
   r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(.25,'rgba(255,255,255,.45)');r.addColorStop(.6,'rgba(255,255,255,.1)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,128,128);
   return new THREE.CanvasTexture(c)})();
+/* Particle clouds. WebGPU cannot draw sized points, so every particle is one instance of a camera-facing sprite quad (PointsNodeMaterial in
+   sprite mode). `geo` keeps the CPU-side positions: write to geo.attributes.position and set needsUpdate, as before. */
+function particleCloud(geo,count,hex,size,opacity,o={}){
+  const inst=new THREE.InstancedBufferAttribute(geo.attributes.position.array,3);inst.setUsage(THREE.DynamicDrawUsage);geo.setAttribute('position',inst);
+  const m=new THREE.PointsNodeMaterial({size,sizeAttenuation:true,transparent:true,opacity,depthWrite:false,...o});
+  m.positionNode=TSL.instancedBufferAttribute(inst);
+  m.colorNode=tslVec4(tslVec3(...new THREE.Color().setHex(hex,THREE.LinearSRGBColorSpace).toArray()),tslTexture(haloTex,tslUV()).a);
+  const sp=new THREE.Sprite(m);sp.count=count;sp.frustumCulled=false;return sp}
 function addHalo(parent,x,y,z,size,color,op){
   const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:haloTex,color,transparent:true,opacity:op,blending:THREE.AdditiveBlending,depthWrite:false,fog:false}));
   sp.position.set(x,y,z);sp.scale.set(size,size,1);parent.add(sp);return sp;

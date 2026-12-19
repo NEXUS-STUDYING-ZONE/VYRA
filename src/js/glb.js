@@ -1,11 +1,5 @@
 'use strict';
 /* ===== GLB characters: loader, rigged-humanoid bone animator, swap ===== */
-const GLTF_URL='https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js';
-let loaderP=null;
-function ensureLoader(){
-  if(THREE.GLTFLoader)return Promise.resolve();
-  return loaderP||(loaderP=new Promise((res,rej)=>{const s=document.createElement('script');s.src=GLTF_URL;s.onload=res;s.onerror=()=>{loaderP=null;rej(new Error('loader'))};document.head.appendChild(s)}));
-}
 /* Full-body locomotion for the VYRA rig (pelvis, spine_01-03, neck, Head, clavicle, upperarm, lowerarm, hand, thigh, calf, foot).
    Everything is expressed in character space, so bone roll does not matter. Layers: idle weight shift + breathing + fidgets,
    gait synced to ground speed (no foot sliding), upper-body counter rotation, head stabilisation, and crouch / jump / landing. */
@@ -94,12 +88,11 @@ function adoptGLTF(gltf){
 }
 const glbBtn=$('glb');
 async function loadDefaultCharacter(){
-  try{await ensureLoader()}catch(_){return}
   for(const url of ['assets/character.json']){
     try{
       const r=await fetch(url);if(!r.ok)continue;
       const bin=atob((await r.json()).data),u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
-      await new Promise((res,rej)=>new THREE.GLTFLoader().parse(u8.buffer,'',g=>{setCharacter(adoptGLTF(g));res()},rej));
+      await new Promise((res,rej)=>new GLTFLoader().parse(u8.buffer,'',g=>{setCharacter(adoptGLTF(g));res()},rej));
       return;
     }catch(_){/* try the next one, finally keep the procedural character */}
   }
@@ -107,8 +100,8 @@ async function loadDefaultCharacter(){
 glbBtn.onclick=()=>$('glbIn').click();
 $('glbIn').onchange=async e=>{
   const f=e.target.files[0];if(!f)return;glbBtn.textContent='جارٍ التحميل…';
-  try{await ensureLoader();const buf=await f.arrayBuffer();
-    new THREE.GLTFLoader().parse(buf,'',g=>{setCharacter(adoptGLTF(g));glbBtn.textContent='استبدال بـ GLB'},()=>{glbBtn.textContent='ملف غير صالح'})}
+  try{const buf=await f.arrayBuffer();
+    new GLTFLoader().parse(buf,'',g=>{setCharacter(adoptGLTF(g));glbBtn.textContent='استبدال بـ GLB'},()=>{glbBtn.textContent='ملف غير صالح'})}
   catch(_){glbBtn.textContent='تعذر التحميل'}
   e.target.value='';
 };

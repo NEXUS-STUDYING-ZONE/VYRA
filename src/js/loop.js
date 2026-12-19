@@ -3,11 +3,12 @@
 function resize(){const a=$('app'),w=a.clientWidth,h=a.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
 window.addEventListener('resize',resize);resize();
 
-const clock=new THREE.Clock();let turn=0,prevSpeed=0,puffT=0,elapsed=0,frames=0,fpsT=0,quality=0,loaded=false;
+const clock={t:performance.now(),getDelta(){const n=performance.now(),d=(n-this.t)/1000;this.t=n;return d}};let turn=0,prevSpeed=0,puffT=0,elapsed=0,frames=0,fpsT=0,quality=0,loaded=false;
 const tmp=new THREE.Vector3(),tgt=new THREE.Vector3(),look=new THREE.Vector3(),fpsChip=$('fpsChip');
-for(let i=0;i<4;i++){const l=new THREE.PointLight(0xffa050,2.4,26,2);scene.add(l);poolLights.push({l,src:i});l.position.copy(lightSrc[i].p)}
+for(let i=0;i<gfx.profile.pointLights;i++){const l=lightColor(0xffa050,new THREE.PointLight(0,2.4*PL_K,26,2));scene.add(l);poolLights.push({l,src:i});l.position.copy(lightSrc[i].p)}
 function frame(){
   requestAnimationFrame(frame);
+  if(gfx.lost){clock.getDelta();return}              /* GPU context lost: wait for recovery */
   const dt=Math.min(clock.getDelta(),.05);elapsed+=dt;
 
   /* input -> world direction relative to the camera */
@@ -68,10 +69,10 @@ function frame(){
   /* four real point lights glide between the sources nearest the player */
   {const near=lightSrc.map((q,i)=>[(q.p.x-player.x)**2+(q.p.z-player.z)**2,i]).sort((a,b)=>a[0]-b[0]).slice(0,poolLights.length).map(a=>a[1]);
     poolLights.forEach(pl=>{if(!near.includes(pl.src)){const free=near.find(i=>!poolLights.some(q=>q.src===i));if(free!==undefined)pl.src=free}});
-    poolLights.forEach((pl,i)=>{const q=lightSrc[pl.src];pl.l.position.lerp(q.p,1-Math.exp(-8*dt));pl.l.intensity=q.k*(1+Math.sin(elapsed*12+i*2)*.07+Math.sin(elapsed*5.1+i)*.06)})}
+    poolLights.forEach((pl,i)=>{const q=lightSrc[pl.src];pl.l.position.lerp(q.p,1-Math.exp(-8*dt));pl.l.intensity=q.k*PL_K*(1+Math.sin(elapsed*12+i*2)*.07+Math.sin(elapsed*5.1+i)*.06)})}
   torches.forEach(t=>{const f=1+Math.sin(elapsed*11+t.ph)*.1+Math.sin(elapsed*5.7+t.ph*2)*.08;t.f1.scale.set(1,f,1);t.f2.scale.set(1,2-f,1);t.h.material.opacity=.6*f});
-  {const a=grace.pts.geometry.attributes.position;for(let i=0;i<grace.N;i++){let y=a.getY(i)+dt*grace.seed[i];if(y>WALL_H-2)y=0;a.setY(i,y)}a.needsUpdate=true;
-    grace.l.intensity=2.1+Math.sin(elapsed*2.2)*.25;grace.b1.material.opacity=.12+Math.sin(elapsed*1.7)*.02}
+  {const a=grace.pg.attributes.position;for(let i=0;i<grace.N;i++){let y=a.getY(i)+dt*grace.seed[i];if(y>WALL_H-2)y=0;a.setY(i,y)}a.needsUpdate=true;
+    grace.l.intensity=(2.1+Math.sin(elapsed*2.2)*.25)*PL_K;grace.b1.material.opacity=.12+Math.sin(elapsed*1.7)*.02}
   flames.forEach(f=>{const s=1+Math.sin(elapsed*9+f[2]*2)*.12+Math.sin(elapsed*5.3+f[2])*.08;f[0].scale.set(1,s,1);f[1].scale.set(1,2-s,1)});
   crystals.forEach((c,i)=>{c.rotation.y+=dt*.8;c.position.y=1.7+Math.sin(elapsed*1.3+i)*.12});
   banners.forEach(b=>{b.g.children[0].rotation.x=Math.sin(elapsed*.8+b.ph)*.025});
@@ -82,7 +83,7 @@ function frame(){
 
   /* fps + adaptive quality for school tablets */
   frames++;fpsT+=dt;
-  if(fpsT>=1.5){const fps=frames/fpsT;fpsChip.textContent=Math.round(fps)+' إطار/ث';
-    if(fps<26&&quality<2){quality++;if(quality===1){pixelRatio=1;renderer.setPixelRatio(1);resize()}else{sun.castShadow=false}}
+  if(fpsT>=1.5){const fps=frames/fpsT;fpsChip.textContent=Math.round(fps)+' إطار/ث · '+gfx.backend+' · '+gfx.tier;
+    if(fps<26&&gfx.degrade(sun))resize();
     frames=0;fpsT=0}
 }

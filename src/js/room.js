@@ -67,11 +67,11 @@ const grace=(function(){
   const b1=new THREE.Mesh(new THREE.CylinderGeometry(.5,1.6,WALL_H-1,20,1,true),bm);b1.position.y=(WALL_H-1)/2;g.add(b1);
   const b2=new THREE.Mesh(new THREE.CylinderGeometry(.2,.7,WALL_H-1,14,1,true),bm);b2.position.y=(WALL_H-1)/2;g.add(b2);
   addHalo(g,0,.6,0,9,0xffc860,.55);
-  const l=new THREE.PointLight(0xffc060,2.1,34,2);l.position.set(0,1.6,0);g.add(l);
+  const l=lightColor(0xffc060,new THREE.PointLight(0,2.1*PL_K,34,2));l.position.set(0,1.6,0);g.add(l);
   const N=140,pos=new Float32Array(N*3),seed=[];for(let i=0;i<N;i++){const a=rnd()*6.28,r=.3+rnd()*3.2;pos[i*3]=Math.cos(a)*r;pos[i*3+1]=rnd()*12;pos[i*3+2]=Math.sin(a)*r;seed.push(.4+rnd()*.9)}
   const pg=new THREE.BufferGeometry();pg.setAttribute('position',new THREE.BufferAttribute(pos,3));
-  const pts=new THREE.Points(pg,new THREE.PointsMaterial({map:haloTex,color:0xffd27a,size:.5,transparent:true,opacity:.85,blending:THREE.AdditiveBlending,depthWrite:false,fog:false}));g.add(pts);
-  scene.add(g);return {pts,seed,N,l,b1,b2};
+  const pts=particleCloud(pg,N,0xffd27a,.5,.85,{blending:THREE.AdditiveBlending,fog:false});g.add(pts);
+  scene.add(g);return {pts,pg,seed,N,l,b1,b2};
 })();
 /* ruined column stumps and rubble */
 [[-12,-8,2.4,1.1],[30,-2,3.2,1.2],[-34,24,1.8,1],[18,28,2.6,1.1],[-26,-26,3.4,1.3],[38,-26,2,1]].forEach(a=>{
@@ -87,5 +87,5 @@ const grace=(function(){
 const dustN=240,dustPos=new Float32Array(dustN*3);
 for(let i=0;i<dustN;i++){dustPos[i*3]=(rnd()-.5)*W;dustPos[i*3+1]=.3+rnd()*14;dustPos[i*3+2]=(rnd()-.5)*D}
 const dustGeo=new THREE.BufferGeometry();dustGeo.setAttribute('position',new THREE.BufferAttribute(dustPos,3));
-const dust=new THREE.Points(dustGeo,new THREE.PointsMaterial({map:haloTex,color:0xf2dca8,size:.3,transparent:true,opacity:.4,depthWrite:false}));scene.add(dust);
+const dust=particleCloud(dustGeo,dustN,0xf2dca8,.3,.4);scene.add(dust);
 

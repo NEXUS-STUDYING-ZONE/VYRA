@@ -1,0 +1,27 @@
+{
+  "name": "vyra",
+  "version": "1.0.0",
+  "description": "Phase 1 prototype: a closed 3D sand arena with a third-person character, touch joystick and Jolt Physics collisions (Three.js r128, no build step).",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/NEXUS-STUDYING-ZONE/vyra.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/NEXUS-STUDYING-ZONE/vyra/issues"
+  },
+  "homepage": "https://github.com/NEXUS-STUDYING-ZONE/vyra#readme",
+  "dependencies": {
+    "jolt-physics": "^1.1.2",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "vite": "^8.4.4"
+  }
+}

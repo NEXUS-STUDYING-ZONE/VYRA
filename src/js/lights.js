@@ -1,9 +1,15 @@
 'use strict';
 /* ============ 5. LIGHTS ============ */
-scene.add(new THREE.HemisphereLight(0x6f86a8,0x2a1d12,.46));
-const sun = new THREE.DirectionalLight(0xffd9a0,2.4);
+/* Light units: three r155+ uses physically based units. The original scene was authored with the legacy mode, which multiplied
+   every light by PI, so sun / sky keep their look with *PI. Point lights use inverse-square candela now: PL_K converts the old values. */
+const PL_K=20;
+/* Light colours were authored as raw RGB radiance, so they are read as LINEAR values (setHex with LinearSRGBColorSpace). Surface colours and
+   textures go through the normal sRGB->linear conversion. */
+const lightColor=(hex,l)=>(l.color.setHex(hex,THREE.LinearSRGBColorSpace),l);
+const hemi=lightColor(0x6f86a8,new THREE.HemisphereLight(0,0,.8*Math.PI));hemi.groundColor.setHex(0x2a1d12,THREE.LinearSRGBColorSpace);scene.add(hemi);
+const sun = lightColor(0xffd9a0,new THREE.DirectionalLight(0,2.4*Math.PI));
 const SUN_OFF = new THREE.Vector3(-20,20,13);
-sun.castShadow=true; sun.shadow.mapSize.set(2048,2048);
+sun.castShadow=true; sun.shadow.mapSize.set(gfx.profile.shadowMap,gfx.profile.shadowMap);
 Object.assign(sun.shadow.camera,{left:-26,right:26,top:26,bottom:-26,near:1,far:90});
 sun.shadow.bias=-.0005; sun.shadow.normalBias=.04;
 scene.add(sun,sun.target);

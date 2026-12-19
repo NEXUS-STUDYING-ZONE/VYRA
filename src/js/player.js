@@ -30,10 +30,12 @@ const joyEnd=e=>{if(e.pointerId===joyId){joyId=null;joy.x=joy.y=0;knob.style.tra
 joyEl.addEventListener('pointerup',joyEnd);joyEl.addEventListener('pointercancel',joyEnd);
 
 let dragId=null,lx=0,ly=0;
-canvas.addEventListener('pointerdown',e=>{dragId=e.pointerId;lx=e.clientX;ly=e.clientY;canvas.setPointerCapture(e.pointerId)});
-canvas.addEventListener('pointermove',e=>{if(e.pointerId!==dragId)return;cam.yaw-=(e.clientX-lx)*.006;cam.pitch=clamp(cam.pitch+(e.clientY-ly)*.004,.25,1.2);lx=e.clientX;ly=e.clientY});
-['pointerup','pointercancel'].forEach(n=>canvas.addEventListener(n,e=>{if(e.pointerId===dragId)dragId=null}));
-canvas.addEventListener('wheel',e=>{cam.dist=clamp(cam.dist+e.deltaY*.01,6,18);e.preventDefault()},{passive:false});
+/* listeners live on #app and filter on the canvas, because the canvas element is replaced after a GPU context loss */
+const onCanvas=(t,f,o)=>document.getElementById('app').addEventListener(t,e=>{if(e.target.id==='c')f(e)},o);
+onCanvas('pointerdown',e=>{dragId=e.pointerId;lx=e.clientX;ly=e.clientY;e.target.setPointerCapture(e.pointerId)});
+onCanvas('pointermove',e=>{if(e.pointerId!==dragId)return;cam.yaw-=(e.clientX-lx)*.006;cam.pitch=clamp(cam.pitch+(e.clientY-ly)*.004,.25,1.2);lx=e.clientX;ly=e.clientY});
+['pointerup','pointercancel'].forEach(n=>onCanvas(n,e=>{if(e.pointerId===dragId)dragId=null}));
+onCanvas('wheel',e=>{cam.dist=clamp(cam.dist+e.deltaY*.01,6,18);e.preventDefault()},{passive:false});
 
 const $=id=>document.getElementById(id);
 $('zin').onclick=()=>cam.dist=clamp(cam.dist-2,6,18);

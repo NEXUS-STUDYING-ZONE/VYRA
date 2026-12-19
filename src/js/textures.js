@@ -2,7 +2,7 @@
 /* ============ 3. TEXTURE HELPERS ============ */
 function canvasTex(w,h,draw,repeat){
   const c=document.createElement('canvas'); c.width=w; c.height=h; draw(c.getContext('2d'),w,h);
-  const t=new THREE.CanvasTexture(c); t.encoding=THREE.sRGBEncoding; t.anisotropy=maxAniso;
+  const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=maxAniso;
   if(repeat){t.wrapS=t.wrapT=THREE.RepeatWrapping}
   return t;
 }

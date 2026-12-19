@@ -4,9 +4,8 @@
 let physics={name:'none',move(dx,dz){return [clamp(player.x+dx,-W/2+CHAR_R,W/2-CHAR_R),clamp(player.z+dz,-D/2+CHAR_R,D/2-CHAR_R)]},step(){}};
 
 function withTimeout(p,ms){return Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),ms))])}
-const JOLT_URL='https://cdn.jsdelivr.net/npm/jolt-physics@1.1.2/dist/jolt-physics.wasm-compat.js';
 async function initJolt(){
-  const mod=await withTimeout(import(JOLT_URL),20000);
+  const mod=await withTimeout(import('jolt-physics/wasm-compat'),20000);
   const J=await withTimeout(mod.default(),20000);
   /* two layers: 0 = static world, 1 = moving (the player) */
   const st=new J.JoltSettings();

@@ -1,7 +1,7 @@
 // High-level JS API over the ozz_combat Wasm module (built from /ozz-combat).
 export async function createOzz() {
   // dynamic import so the page can show a friendly message when the wasm is not built yet
-  const { default: OzzCombat } = await import('./ozz_combat.js');
+  const { default: OzzCombat } = await import(/* @vite-ignore */ new URL('../editor/ozz_combat.js', import.meta.url).href);   // built by ozz-combat/, not bundled
   const M = await OzzCombat();
   const FS = M.FS;
   try { FS.mkdir('/work'); } catch (_) {}
