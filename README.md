@@ -17,10 +17,10 @@ src/js/
   lights.js         sun, hemisphere, point-light pool
   arena.js          layout, obstacles, torches, grace beam
   room.js           pilasters, cornice, ceiling, skylights
-  character.js      procedural character + rig animation
+  effects.js        footstep dust
   player.js         player state, camera, input
   glb.js            GLB loading, humanoid bone animator, swap
-  physics.js        Jolt Physics (WASM) character controller, built-in fallback
+  physics.js        Jolt Physics (WASM) character controller
   loop.js           frame loop, camera follow, effects
   main.js           start-up + debug hook (window.VYRA)
 assets/character.json  Earth Warrior (rigged GLB, base64 JSON)
@@ -34,4 +34,4 @@ Scripts are plain (non-module) files that share one global scope, so keep the lo
 
 ## Physics
 
-`physics.js` loads [Jolt Physics](https://github.com/jrouwe/JoltPhysics.js) (npm `jolt-physics@1.1.2`, `wasm-compat` build with the WASM embedded) from jsDelivr. The arena colliders become static Jolt bodies and the player is a `CharacterVirtual` capsule. If loading fails, a simple built-in collision resolver is used.
+`physics.js` loads [Jolt Physics](https://github.com/jrouwe/JoltPhysics.js) (npm `jolt-physics@1.1.2`, `wasm-compat` build with the WASM embedded) from jsDelivr. The arena colliders become static Jolt bodies and the player is a `CharacterVirtual` capsule. If loading fails there is no collision.

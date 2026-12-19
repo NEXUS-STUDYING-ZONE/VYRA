@@ -8,7 +8,7 @@ function setCharacter(c){
   if(character)leanGroup.remove(character.root);
   character=c;leanGroup.add(c.root);
 }
-setCharacter(buildCharacter());
+setCharacter({root:new THREE.Group(),update(){}});   /* empty until the GLB loads */
 
 const cam={yaw:player.yaw+Math.PI,pitch:.6,dist:9.5,pos:new THREE.Vector3(),look:new THREE.Vector3()};
 function resetCamera(){cam.yaw=player.yaw+Math.PI;cam.pitch=.6;cam.dist=9.5}
