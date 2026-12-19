@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>VYRA · محرر الشخصية</title>
+<style>
+  :root { --bg:#0f1117; --panel:#181b24; --fg:#e8eaf0; --mut:#8b92a5; --acc:#ff6b35; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:14px system-ui, sans-serif; display:flex; height:100vh; }
+  #panel { width:350px; max-width:46vw; padding:14px; background:var(--panel); overflow:auto; }
+  #view { flex:1; position:relative; min-width:0; }
+  canvas { display:block; width:100%; height:100%; }
+  h3 { margin:14px 0 6px; font-size:13px; color:var(--acc); }
+  label { display:block; margin:8px 0 2px; color:var(--mut); }
+  select, input[type=text], input[type=file] { width:100%; background:#10131a; color:var(--fg); border:1px solid #2a2f3d; border-radius:6px; padding:6px; }
+  input[type=range] { width:100%; }
+  button { background:var(--acc); color:#fff; border:0; border-radius:8px; padding:8px 12px; font:inherit; cursor:pointer; }
+  #back { width:100%; margin-bottom:6px; background:#2a2f3d; }
+  #log { white-space:pre-wrap; color:var(--mut); font-size:12px; margin-top:10px; }
+  #fps { position:absolute; top:8px; left:8px; background:#000a; padding:4px 8px; border-radius:6px; direction:ltr; }
+  #warn { display:none; background:#3a1d12; border:1px solid var(--acc); border-radius:8px; padding:10px; margin-top:10px; font-size:12px; line-height:1.6; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="panel">
+  <button id="back" onclick="location.href='../index.html'">← العودة إلى الساحة</button>
+  <b>محرر الشخصية · VYRA</b>
+
+  <h3>1) الشخصية</h3>
+  <label>رفع شخصية بديلة (.glb / .fbx)</label>
+  <input type="file" id="file" accept=".glb,.gltf,.fbx">
+  <label>إضافة حركات من ملف بنفس الهيكل (.glb / .fbx)</label>
+  <input type="file" id="clipsFile" accept=".glb,.gltf,.fbx">
+
+  <h3>2) الحركات والدمج</h3>
+  <label>الجزء السفلي (جري / مراوغة)</label><select id="lowerClip"></select>
+  <label>الجزء العلوي (ضربة / عنصر)</label><select id="upperClip"></select>
+  <label>مفصل بداية الجزء العلوي</label><input type="text" id="upperRoot" value="Spine">
+  <label>وزن دمج الجزء العلوي: <span id="wv">1.00</span></label>
+  <input type="range" id="w" min="0" max="1" step="0.01" value="1">
+  <label>السرعة: <span id="sv">1.00</span></label>
+  <input type="range" id="speed" min="0.1" max="2.5" step="0.05" value="1">
+
+  <h3>3) التصويب (AimIK) – حرّك الكرة بالماوس</h3>
+  <label>مفاصل السلسلة (مفصولة بفاصلة)</label><input type="text" id="aimChain" value="Spine,Spine1,Spine2,Neck,Head">
+  <label>محور الأمام للمفصل</label>
+  <select id="aimAxis"><option>+Z</option><option>-Z</option><option>+Y</option><option>-Y</option><option>+X</option><option>-X</option></select>
+  <label>وزن التصويب: <span id="av">1.00</span></label>
+  <input type="range" id="aw" min="0" max="1" step="0.01" value="1">
+
+  <h3>4) الأطراف والجذر</h3>
+  <label><input type="checkbox" id="feet" checked> تثبيت القدمين فوق الأرض (TwoBoneIK)</label>
+  <label>ارتفاع الأرض: <span id="gv">0.00</span></label>
+  <input type="range" id="ground" min="-0.1" max="0.3" step="0.005" value="0">
+  <label><input type="checkbox" id="rm"> تطبيق Root Motion على الكائن</label>
+
+  <div id="warn"></div>
+  <div id="log">جارٍ تحميل وحدة Wasm…</div>
+</div>
+<div id="view"><div id="fps">-- FPS</div></div>
+
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
+import { createOzz } from './ozz-api.js';
+
+const $ = id => document.getElementById(id);
+const log = s => { $('log').textContent = s; };
+const norm = s => s.toLowerCase().replace(/[^a-z0-9]/g, '');   // three.js strips ':' from node names
+
+// ---------------------------------------------------------------- three setup
+const view = $('view');
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+view.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0f1117);
+const camera = new THREE.PerspectiveCamera(45, 1, 0.05, 100);
+camera.position.set(0, 1.3, 4); camera.lookAt(0, 1, 0);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x223344, 1.1));
+const sun = new THREE.DirectionalLight(0xffffff, 2); sun.position.set(2, 4, 3); scene.add(sun);
+scene.add(new THREE.GridHelper(10, 20, 0x444a5a, 0x262a36));
+const target = new THREE.Mesh(new THREE.SphereGeometry(0.08), new THREE.MeshBasicMaterial({ color: 0xff6b35 }));
+target.position.set(0.8, 1.3, 1.2); scene.add(target);
+function resize() { const w = view.clientWidth, h = view.clientHeight; renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+addEventListener('resize', resize); resize();
+
+const ray = new THREE.Raycaster(), plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), -1.2), ndc = new THREE.Vector2();
+renderer.domElement.addEventListener('pointermove', e => {
+  const r = renderer.domElement.getBoundingClientRect();
+  ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+  ray.setFromCamera(ndc, camera);
+  const p = new THREE.Vector3(); if (ray.ray.intersectPlane(plane, p)) target.position.copy(p);
+});
+
+// ---------------------------------------------------------------- state
+let ozz = null, R = null;
+const AXES = { '+Z':[0,0,1], '-Z':[0,0,-1], '+Y':[0,1,0], '-Y':[0,-1,0], '+X':[1,0,0], '-X':[-1,0,0] };
+
+createOzz().then(async o => {
+  ozz = o; log('Wasm جاهز. جارٍ تحميل شخصية VYRA الافتراضية…');
+  try {   // default character = the one used in the arena (base64 GLB inside JSON)
+    const j = await (await fetch('../assets/character.json')).json();
+    const bin = atob(j.data), u8 = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    await loadCharacter(u8.buffer, 'glb');
+  } catch (e) { log('ارفع شخصية للبدء. (' + e.message + ')'); }
+}).catch(e => {
+  console.error(e);
+  log('تعذّر تحميل وحدة Wasm.');
+  const w = $('warn'); w.style.display = 'block';
+  w.innerHTML = 'ملف <b>editor/ozz_combat.wasm</b> غير موجود بعد.<br>ابنِه مرة واحدة: افتح مجلد <code>ozz-combat/</code> واتبع أوامر البناء في README (emcmake cmake / emmake make). سيُكتب الناتج تلقائياً في هذا المجلد.';
+});
+
+async function loadCharacter(buf, ext) {
+  const t0 = performance.now();
+  const assets = ext === 'fbx' ? ozz.fbxToOzz(buf) : ozz.gltfToOzz(buf, ext);
+  const built = ozz.createRig(assets);
+  await showModel(buf, ext, built);
+  log(`تم التحويل في ${(performance.now() - t0).toFixed(0)}ms\nمفاصل: ${built.rig.numJoints()}  |  حركات: ${built.clips.length}` +
+      (built.clips.length ? '' : '\n(لا توجد حركات في الملف — أضف حركات من الحقل أعلاه)'));
+}
+
+$('file').addEventListener('change', async e => {
+  const f = e.target.files[0]; if (!f || !ozz) return;
+  try { await loadCharacter(await f.arrayBuffer(), f.name.split('.').pop().toLowerCase()); }
+  catch (err) { console.error(err); log('خطأ: ' + err.message); }
+  e.target.value = '';
+});
+
+$('clipsFile').addEventListener('change', async e => {
+  const f = e.target.files[0]; if (!f || !ozz || !R) return;
+  try {
+    const ext = f.name.split('.').pop().toLowerCase(), buf = await f.arrayBuffer();
+    const a = ext === 'fbx' ? ozz.fbxToOzz(buf) : ozz.gltfToOzz(buf, ext);
+    const n = R.addClips(a);
+    fillClipSelects(); applyAll();
+    log(n ? `أُضيفت ${n} حركة.` : 'لم تُضف حركات: الهيكل مختلف عن الشخصية الحالية.');
+  } catch (err) { console.error(err); log('خطأ: ' + err.message); }
+  e.target.value = '';
+});
+
+function fillClipSelects() {
+  for (const id of ['lowerClip', 'upperClip']) $(id).innerHTML = '';
+  R.clips.forEach(c => { for (const id of ['lowerClip', 'upperClip']) $(id).add(new Option(`${c.name} (${c.duration.toFixed(2)}s)`, c.id)); });
+  const run = R.clips.findIndex(c => /run|walk|jog/i.test(c.name));
+  const hit = R.clips.findIndex(c => /punch|kick|attack|hit|strike|cast/i.test(c.name));
+  if (R.clips.length) {
+    $('lowerClip').selectedIndex = run >= 0 ? run : 0;
+    $('upperClip').selectedIndex = hit >= 0 ? hit : Math.min(1, R.clips.length - 1);
+  }
+}
+
+async function showModel(buf, ext, built) {
+  if (R) scene.remove(R.root);
+  const url = URL.createObjectURL(new Blob([buf]));
+  const root = ext === 'fbx' ? await new FBXLoader().loadAsync(url) : (await new GLTFLoader().loadAsync(url)).scene;
+  URL.revokeObjectURL(url);
+  scene.add(root); root.updateMatrixWorld(true);
+
+  const bones = new Map();
+  root.traverse(o => { if (o.isBone) bones.set(norm(o.name), o); if (o.isSkinnedMesh) o.frustumCulled = false; });
+  const names = built.jointNames(), map = [];
+  names.forEach((n, i) => { const b = bones.get(norm(n)); if (b) { b.matrixAutoUpdate = false; b.matrixWorldAutoUpdate = false; map.push({ b, i }); } });
+  if (!map.length) throw new Error('أسماء العظام في الملف لا تطابق الهيكل المحوَّل.');
+  const first = map.find(m => m.i === 0) || map[0];
+  const parentWorld = first.b.parent ? first.b.parent.matrixWorld.clone() : root.matrixWorld.clone();
+  const scale = parentWorld.getMaxScaleOnAxis();
+  const rootParentWorld = root.matrixWorld.clone().invert().multiply(parentWorld);   // skeleton -> object space
+
+  R = { ...built, map, root, rootParentWorld, scale, names };
+  built.rig.setRootJoint(names[0]);
+  fillClipSelects(); guessJoints(names); applyAll();
+}
+
+const findName = (names, re) => names.find(n => re.test(n));
+function guessJoints(names) {
+  const sp = findName(names, /spine$/i) || findName(names, /spine/i);
+  if (sp) $('upperRoot').value = sp;
+  const chain = names.filter(n => /spine|neck|head/i.test(n) && !/end|top/i.test(n));
+  if (chain.length) $('aimChain').value = chain.join(',');
+}
+
+function applyAll() {
+  if (!R) return;
+  const r = R.rig, sp = parseFloat($('speed').value);
+  r.setLowerClip(R.clips.length ? parseInt($('lowerClip').value) : -1, sp);
+  r.setUpperClip(R.clips.length ? parseInt($('upperClip').value) : -1, sp);
+  r.setUpperBodyRoot($('upperRoot').value);
+  r.setUpperWeight(parseFloat($('w').value));
+  const ax = AXES[$('aimAxis').value];
+  r.setAimChain($('aimChain').value, ax[0], ax[1], ax[2]);
+  [['LeftUpLeg', 'LeftLeg', 'LeftFoot'], ['RightUpLeg', 'RightLeg', 'RightFoot']].forEach((l, slot) => {
+    const s = findName(R.names, new RegExp(l[0] + '$', 'i')), m = findName(R.names, new RegExp(l[1] + '$', 'i')), e = findName(R.names, new RegExp(l[2] + '$', 'i'));
+    if (s && m && e) r.setLimbChain(slot, s, m, e, 1, 0, 0);   // mid_axis = knee hinge axis; tune per rig
+  });
+}
+for (const id of ['lowerClip', 'upperClip', 'upperRoot', 'aimChain', 'aimAxis', 'speed']) $(id).addEventListener('change', applyAll);
+$('w').addEventListener('input', () => { $('wv').textContent = (+$('w').value).toFixed(2); R && R.rig.setUpperWeight(+$('w').value); });
+$('speed').addEventListener('input', () => { $('sv').textContent = (+$('speed').value).toFixed(2); });
+$('aw').addEventListener('input', () => { $('av').textContent = (+$('aw').value).toFixed(2); });
+$('ground').addEventListener('input', () => { $('gv').textContent = (+$('ground').value).toFixed(2); });
+
+// ---------------------------------------------------------------- loop
+const clock = new THREE.Clock(), v = new THREE.Vector3(), inv = new THREE.Matrix4(), tw = new THREE.Matrix4(), skelToWorld = new THREE.Matrix4();
+let frames = 0, acc = 0;
+renderer.setAnimationLoop(() => {
+  const dt = Math.min(clock.getDelta(), 0.05);
+  if (R) {
+    const rig = R.rig;
+    R.root.updateMatrixWorld(true);
+    skelToWorld.multiplyMatrices(R.root.matrixWorld, R.rootParentWorld);
+    inv.copy(skelToWorld).invert();                         // world -> skeleton space
+    v.copy(target.position).applyMatrix4(inv);
+    rig.setAimTarget(v.x, v.y, v.z, +$('aw').value);
+    const g = (+$('ground').value) / (R.scale || 1), fw = $('feet').checked ? 1 : 0;
+    rig.setLimbGround(0, g, 0, 0, 1, fw);
+    rig.setLimbGround(1, g, 0, 0, 1, fw);
+
+    rig.update(dt);
+
+    if ($('rm').checked) {
+      const rm = rig.getRootMotion();
+      v.set(rm.x, 0, rm.z).multiplyScalar(R.scale).applyQuaternion(R.root.quaternion);
+      R.root.position.add(v); R.root.rotation.y += rm.yaw;
+    }
+
+    const m = R.matrices();                                  // zero-copy view of Wasm memory
+    for (const { b, i } of R.map) { tw.fromArray(m, i * 16); b.matrixWorld.multiplyMatrices(skelToWorld, tw); }
+  }
+  renderer.render(scene, camera);
+  frames++; acc += dt;
+  if (acc >= 0.5) { $('fps').textContent = Math.round(frames / acc) + ' FPS'; frames = 0; acc = 0; }
+});
+</script>
+</body>
+</html>
