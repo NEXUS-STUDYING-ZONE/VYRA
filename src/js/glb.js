@@ -90,31 +90,7 @@ function adoptGLTF(gltf){
     else tick=(dt,speed)=>{const want=speed>.5?(acts.walk||acts.idle||cur):(acts.idle||acts.walk||cur);
       if(want!==cur){want.reset().play();cur.crossFadeTo(want,.25,false);cur=want}mx.update(dt)};
   }else{tick=loco||function(){}}
-  let walk=null;ozzReady().then(o=>{if(o)walk=ozzWalker(o,m)});
-  const base=tick||function(){};
-  return {root:wrap,update:(dt,speed,t)=>{base(dt,speed,t);if(walk)walk(dt,speed)}};
-}
-/* ---- ozz-animation (original C++ library compiled to WebAssembly): sampled walk cycle drives the bones ---- */
-let ozzP=null;
-function ozzReady(){
-  return ozzP||(ozzP=(async()=>{
-    await new Promise((res,rej)=>{if(window.Ozz)return res();const sc=document.createElement('script');sc.src='src/vendor/ozz.js';sc.onload=res;sc.onerror=rej;document.head.appendChild(sc)});
-    const o=await Ozz.load('src/vendor/ozz.wasm'),f=async u=>new Uint8Array(await (await fetch(u)).arrayBuffer());
-    o.loadSkeleton(await f('assets/ozz/skeleton.ozz'));o.walk=o.loadAnimation(await f('assets/ozz/walk.ozz'));return o})().catch(()=>null));
-}
-function ozzWalker(o,m){
-  const bones=o.names.map(n=>m.getObjectByName(n.replace(/[\[\].:\/]/g,'')));
-  if(bones.filter(Boolean).length<o.jointCount*.8)return null;
-  const dur=o.duration(o.walk),q=new THREE.Quaternion(),p=new THREE.Vector3();let ph=0;
-  return (dt,speed)=>{
-    const air=Math.min(1,motion.cw+motion.aw+motion.lw),w=(x=>x*x*(3-2*x))(clamp((speed-.4)/.8,0,1))*(1-air);
-    if(w<.01)return;
-    ph+=dt*clamp(speed/2,.5,2.6)/dur;
-    const e=o.evaluate([{id:o.walk,ratio:ph,weight:1}],false);if(!e)return;const L=e.locals;
-    for(let j=0;j<bones.length;j++){const b=bones[j];if(!b)continue;
-      q.set(L[j*10+3],L[j*10+4],L[j*10+5],L[j*10+6]);b.quaternion.slerp(q,w);
-      if(j===0){p.set(L[0],L[1],L[2]);b.position.lerp(p,w)}}
-  };
+  return {root:wrap,update:tick||function(){}};
 }
 const glbBtn=$('glb');
 async function loadDefaultCharacter(){
