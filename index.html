@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&family=Marcellus&display=swap" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="./src/css/style.css">
 <link rel="stylesheet" href="./src/css/icons.css">
+<link rel="stylesheet" href="./src/css/hud.css">
 
 <div id="app" dir="rtl">
   <a class="skip" href="#c">تخطَّ إلى المشهد</a>
@@ -25,13 +26,26 @@
     <aside class="info" aria-label="مقاييس المشهد"><b>المقاييس</b><br>الساحة: 96 × 64 م · الجدران: 16 م<br>الشخصية: 1.8 م · صندوق: 1.4 م · برميل: 1.1 م</aside>
     <a class="credit" href="https://game-icons.net" target="_blank" rel="noopener">الأيقونات: game-icons.net · CC BY 3.0</a>
   </div>
+  <section class="plate hud" aria-label="حالة اللاعب">
+    <div class="portrait"><span class="ic i-helm" aria-hidden="true"></span><b class="lv" id="lvNum" aria-label="المستوى">1</b></div>
+    <div class="bars">
+      <div class="who"><span>المصارع</span><small>المستوى <span id="lvLabel">1</span></small></div>
+      <div class="bar hp" id="hpBar" role="progressbar" aria-label="الصحة" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
+        <i class="ghost" id="hpGhost"></i><i class="fill" id="hpFill"></i><span class="ic i-hp" aria-hidden="true"></span><em id="hpTxt">100</em></div>
+      <div class="bar st" id="stBar" role="progressbar" aria-label="الاستمينا" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
+        <i class="fill" id="stFill"></i><span class="ic i-stamina" aria-hidden="true"></span></div>
+      <div class="bar xp" id="xpBar" role="progressbar" aria-label="الخبرة" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i class="fill" id="xpFill"></i></div>
+    </div>
+  </section>
+  <div class="compass hud" aria-hidden="true"><div class="track" id="cmpTrack"></div><i class="needle"></i></div>
   <div id="joy" class="hud" role="application" aria-label="عصا الحركة"><div id="knob"></div></div>
   <div class="cam hud" role="group" aria-label="الكاميرا">
-    <button class="ibtn ic i-camera" id="reset" type="button" aria-label="إعادة الكاميرا" data-tip="إعادة الكاميرا" data-kbd="C"></button>
+    <button class="abtn mini" id="reset" type="button" aria-label="إعادة الكاميرا" data-tip="إعادة الكاميرا" data-kbd="C"><span class="dish"><span class="glyph ic i-camera"></span></span></button>
   </div>
   <div class="act hud">
-    <button class="abtn run ic i-run" id="run" type="button" aria-pressed="false" aria-label="ركض" data-tip="ركض (تبديل)" data-kbd="Shift"></button>
-    <button class="abtn jump ic i-jump" id="jump" type="button" aria-label="قفز" data-tip="قفز" data-kbd="Space"><span>قفز</span></button>
+    <button class="abtn run" id="run" type="button" aria-pressed="false" aria-label="ركض" data-tip="ركض (اضغط مطوّلًا Shift)" data-kbd="Shift"><span class="dish"><span class="glyph ic i-run"></span></span></button>
+    <button class="abtn dodge" id="dodge" type="button" aria-label="مراوغة" data-tip="مراوغة" data-kbd="X"><span class="dish"><span class="glyph ic i-dodge"></span></span><i class="cd" id="dodgeCd"></i><kbd>X</kbd></button>
+    <button class="abtn jump" id="jump" type="button" aria-label="قفز" data-tip="قفز" data-kbd="Space"><span class="dish"><span class="glyph ic i-jump"></span></span><kbd>Space</kbd></button>
   </div>
   <input type="file" id="glbIn" accept=".glb,.gltf" hidden>
   <div id="vig"></div>

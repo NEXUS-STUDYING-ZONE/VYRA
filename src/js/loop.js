@@ -20,8 +20,10 @@ function frame(){
   const fx=-Math.sin(cam.yaw),fz=-Math.cos(cam.yaw),rx=Math.cos(cam.yaw),rz=-Math.sin(cam.yaw);
   let dx=0,dz=0;
   if(mag>.08){const l=Math.hypot(ix,iy);ix/=l;iy/=l;dx=fx*iy+rx*ix;dz=fz*iy+rz*ix}else mag=0;
-  const top=(runOn||keys.ShiftLeft||keys.ShiftRight)?6:3.2, want=mag*top;
-  player.speed+=(want-player.speed)*Math.min(1,dt*10);
+  const wantRun=(runOn||keys.ShiftLeft||keys.ShiftRight)&&!stats.exhausted;
+  let want=mag*(wantRun?6:3.2);
+  if(stats.dodgeT>0){dx=stats.dodgeDir.x;dz=stats.dodgeDir.z;mag=1;want=4+9*(stats.dodgeT/stats.DODGE_TIME);player.speed=want}   /* dodge: a short, decelerating burst */
+  else player.speed+=(want-player.speed)*Math.min(1,dt*10);
   let moved=0;
   if(mag>0){
     let ty=Math.atan2(dx,dz),d=ty-player.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));player.yaw+=d*Math.min(1,dt*12);turn=d*Math.min(1,dt*12)/Math.max(dt,1e-3);
@@ -32,11 +34,12 @@ function frame(){
   }else if(player.speed>.01){player.speed*=.8}
   /* what the animation sees is the speed actually travelled, so pushing against a wall (or a stuck key) never plays a walk cycle in place */
   player.vis=lerp(player.vis||0,moved,Math.min(1,dt*12));if(player.vis<.2)player.vis=0;
+  updateHud(dt,wantRun&&player.vis>3.5,player.vis>.5);
   physics.step();
 
   /* jump: crouch -> launch -> air -> land */
   const onGround=!motion.air&&motion.y<=0;
-  if(motion.jumpReq){motion.jumpReq=false;if(onGround&&motion.crouchT<=0&&motion.landT<=.12)motion.crouchT=.16}
+  if(motion.jumpReq){motion.jumpReq=false;if(onGround&&motion.crouchT<=0&&motion.landT<=.12&&stats.dodgeT<=0&&stats.st>=stats.JUMP_COST){motion.crouchT=.16;stats.st-=stats.JUMP_COST;stats.stDelay=.7}}
   if(motion.crouchT>0){motion.crouchT-=dt;if(motion.crouchT<=0){motion.vy=6.6;motion.air=true;motion.y=.001}}
   if(motion.air){motion.vy-=18*dt;motion.y+=motion.vy*dt;
     if(motion.y<=0){motion.y=0;motion.air=false;motion.landT=.24;motion.vy=0;spawnLanding()}}
@@ -64,6 +67,7 @@ function frame(){
   tmp.x=clamp(tmp.x,-W/2+1,W/2-1);tmp.z=clamp(tmp.z,-D/2+1,D/2-1);tmp.y=Math.min(tmp.y,WALL_H-1.8);
   cam.pos.lerp(tmp,1-Math.exp(-4.2*dt));
   camera.position.copy(cam.pos);camera.lookAt(cam.look);
+  {const f=55+(stats.dodgeT>0?6:0);if(Math.abs(camera.fov-f)>.05){camera.fov+=(f-camera.fov)*Math.min(1,dt*14);camera.updateProjectionMatrix()}}
 
   /* light follows player so shadows stay sharp */
   {const texel=2*gfx.profile.shadowExtent/gfx.profile.shadowMap,sx=Math.round(player.x/texel)*texel,sz=Math.round(player.z/texel)*texel;   /* snap to the shadow-map grid: no crawling edges */
