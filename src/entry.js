@@ -1,6 +1,7 @@
 import { loading, withTimeout } from './loader/loading.js';
 import { initGraphics } from './gfx/renderer-factory.js';
 import { installDebugPanel } from './gfx/debug.js';
+import './hud.js';
 
 try {
   await initGraphics();                           // reports the "caps" and "renderer" stages itself

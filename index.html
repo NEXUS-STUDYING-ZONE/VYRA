@@ -9,23 +9,28 @@
 <link rel="stylesheet" href="./src/css/style.css">
 
 <div id="app" dir="rtl">
+  <a class="skip" href="#c">تخطَّ إلى المشهد</a>
   <canvas id="c" tabindex="0" aria-label="مشهد ثلاثي الأبعاد لساحة VYRA"></canvas>
   <header class="top">
-    <div class="brand"><b>VYRA</b><span>نموذج الساحة والشخصية · المرحلة الأولى</span></div>
-    <div class="chips"><span id="physChip" class="chip">الفيزياء: تحميل…</span><span id="fpsChip" class="chip">— إطار/ث</span></div>
+    <div class="brand"><b>VYRA</b></div>
+    <button class="ibtn menu-btn" id="menuBtn" type="button" aria-label="القائمة" aria-expanded="false" aria-controls="menu" data-tip="القائمة" data-kbd="M"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></svg></button>
   </header>
-  <aside class="info" aria-label="مقاييس المشهد">
-    <b>المقاييس</b><br>الساحة: 96 × 64 م<br>الجدران والسقف: 16 م<br>الشخصية: 1.8 م<br>صندوق: 1.4 م · برميل: 1.1 م
-  </aside>
-  <div id="joy" role="application" aria-label="عصا التحكم"><div id="knob"></div></div>
-  <div class="tools">
-    <div class="row"><button class="btn" id="zin" aria-label="تقريب">تقريب +</button><button class="btn" id="zout" aria-label="إبعاد">إبعاد −</button></div>
-    <button class="btn" id="jump">قفز</button>
-    <button class="btn" id="run" aria-pressed="false">الركض: إيقاف</button>
-    <button class="btn" id="reset">إعادة الكاميرا</button>
-    <button class="btn" id="glb">استبدال بـ GLB</button>
-    <button class="btn" id="editor" onclick="location.href='editor/index.html'">تعديل الشخصية</button>
-    <button class="btn" id="fs">ملء الشاشة</button>
+  <div id="menu" class="menu" role="group" aria-label="القائمة" hidden>
+    <div class="menu-stats"><span id="physChip" class="chip">الفيزياء: تحميل…</span><span id="fpsChip" class="chip">— إطار/ث</span></div>
+    <button class="mitem" id="glb" type="button">استبدال بـ GLB</button>
+    <button class="mitem" id="editor" type="button" onclick="location.href='editor/index.html'">تعديل الشخصية</button>
+    <button class="mitem" id="fs" type="button">ملء الشاشة</button>
+    <aside class="info" aria-label="مقاييس المشهد"><b>المقاييس</b><br>الساحة: 96 × 64 م · الجدران: 16 م<br>الشخصية: 1.8 م · صندوق: 1.4 م · برميل: 1.1 م</aside>
+  </div>
+  <div id="joy" class="hud" role="application" aria-label="عصا الحركة"><div id="knob"></div></div>
+  <div class="cam hud" role="group" aria-label="الكاميرا">
+    <button class="ibtn" id="zin" type="button" aria-label="تقريب" data-tip="تقريب" data-kbd="+"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3M11 8v6M8 11h6"/></svg></button>
+    <button class="ibtn" id="zout" type="button" aria-label="إبعاد" data-tip="إبعاد" data-kbd="−"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3M8 11h6"/></svg></button>
+    <button class="ibtn" id="reset" type="button" aria-label="إعادة الكاميرا" data-tip="إعادة الكاميرا" data-kbd="C"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></button>
+  </div>
+  <div class="act hud">
+    <button class="abtn run" id="run" type="button" aria-pressed="false" aria-label="ركض" data-tip="ركض (تبديل)" data-kbd="Shift"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 4l-2 5 4 3-2 8M9 9l-4 1M15 12l4 1"/><circle cx="14" cy="4" r="1.2"/></svg></button>
+    <button class="abtn jump" id="jump" type="button" aria-label="قفز" data-tip="قفز" data-kbd="Space"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg><span>قفز</span></button>
   </div>
   <input type="file" id="glbIn" accept=".glb,.gltf" hidden>
   <div id="vig"></div>

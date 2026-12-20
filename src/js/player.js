@@ -42,7 +42,7 @@ $('zin').onclick=()=>cam.dist=clamp(cam.dist-2,6,18);
 $('zout').onclick=()=>cam.dist=clamp(cam.dist+2,6,18);
 $('reset').onclick=resetCamera;
 $('jump').addEventListener('pointerdown',e=>{motion.jumpReq=true;e.preventDefault()});
-$('run').onclick=function(){runOn=!runOn;this.setAttribute('aria-pressed',runOn);this.textContent='الركض: '+(runOn?'تشغيل':'إيقاف')};
+$('run').onclick=function(){runOn=!runOn;this.setAttribute('aria-pressed',runOn)};
 $('fs').onclick=()=>{const el=document.documentElement;
   if(document.fullscreenElement){document.exitFullscreen&&document.exitFullscreen()}
   else{const f=el.requestFullscreen||el.webkitRequestFullscreen;try{const r=f&&f.call(el);r&&r.catch&&r.catch(()=>{$('fs').textContent='غير متاح هنا'})}catch(_){$('fs').textContent='غير متاح هنا'}}};
