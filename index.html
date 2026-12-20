@@ -79,7 +79,10 @@
   addEventListener('error',function(e){var tg=e.target;
     if(tg&&tg!==window&&(tg.tagName==='SCRIPT'||tg.tagName==='LINK')){var u=tg.src||tg.href||'';if(tg.tagName==='LINK'){L.log('تعذّر تحميل مورد: '+u);return}   /* stylesheets / modulepreload hints are never fatal on their own */
       L.fail('تعذّر تحميل ملف من اللعبة. تحقق من الاتصال ثم أعد المحاولة.',u);return}
-    L.log('خطأ: '+(e.message||e));if(!state.booted)L.fail('حدث خطأ أثناء تشغيل اللعبة. إن كان الموقع منشورًا دون بناء (npm run build) فلن تعمل الملفات المصدرية مباشرة.',e.message)},true);
+    L.log('خطأ: '+(e.message||e)+' @ '+(e.filename||'?')+':'+(e.lineno||0));
+    /* only errors thrown by this site's own scripts are fatal; extensions / cross-origin / ResizeObserver noise is not */
+    if(!e.filename||e.filename.indexOf(location.origin)!==0||/ResizeObserver/.test(e.message||''))return;
+    if(!state.booted)L.fail('حدث خطأ أثناء تشغيل اللعبة. إن كان الموقع منشورًا دون بناء (npm run build) فلن تعمل الملفات المصدرية مباشرة.',e.message)},true);
   addEventListener('unhandledrejection',function(e){var r=e.reason;L.log('وعد مرفوض: '+(r&&r.message||r));if(!state.booted&&!state.failed)L.warn('خطأ غير متوقع (غير قاتل): '+String(r&&r.message||r))});
   /* watchdog: never sit silently */
   setInterval(function(){if(state.booted||state.failed)return;var now=performance.now(),idle=(now-state.lastProgress)/1000;net();
