@@ -52,7 +52,7 @@ export default defineConfig({
   build: {
     target: 'es2022',                    // top-level await
     chunkSizeWarningLimit: 2500,
-    rollupOptions: { input: { main: resolve(import.meta.dirname, 'index.html'), editor: resolve(import.meta.dirname, 'editor/index.html') } },
+    rollupOptions: { input: { main: resolve(import.meta.dirname, 'index.html'), editor: resolve(import.meta.dirname, 'editor/index.html'), studio: resolve(import.meta.dirname, 'studio/index.html') } },
   },
   server: { host: true },
 });

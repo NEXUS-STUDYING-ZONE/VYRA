@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<meta name="color-scheme" content="dark">
+<title>VYRA Studio</title>
+<link rel="stylesheet" href="../src/studio/ui/studio.css">
+</head>
+<body>
+<div id="studio" aria-busy="true"></div>
+<div id="boot" role="status" aria-live="polite" style="position:fixed;inset:0;display:grid;place-items:center;background:#17191d;color:#8b93a1;font:14px system-ui,sans-serif;z-index:500">
+  <div style="text-align:center"><b style="color:#d9dde4;font-size:18px">VYRA Studio</b><div id="bootMsg" style="margin-top:8px">Starting the renderer…</div>
+    <pre id="bootErr" hidden style="max-width:90vw;white-space:pre-wrap;color:#ef6b6b;text-align:left;margin-top:12px"></pre>
+    <button id="bootRetry" hidden style="margin-top:12px;padding:8px 16px;background:#2c3138;color:#d9dde4;border:1px solid #3d434c;border-radius:6px" onclick="location.reload()">Retry</button></div>
+</div>
+<script type="module" src="../src/studio/main.js"></script>
+</body>
+</html>
