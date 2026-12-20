@@ -19,6 +19,9 @@ function camTarget(out){return out.set(player.x,1.25,player.z)}
 const keys={};let runOn=false;
 window.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='Space')motion.jumpReq=true;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault()});
 window.addEventListener('keyup',e=>{keys[e.code]=false});
+/* a key released while the tab/window was unfocused never fires keyup: clear everything so the character does not keep walking */
+const clearKeys=()=>{for(const k in keys)keys[k]=false};
+window.addEventListener('blur',clearKeys);document.addEventListener('visibilitychange',()=>{if(document.hidden)clearKeys()});
 
 const joy={x:0,y:0},joyEl=document.getElementById('joy'),knob=document.getElementById('knob');let joyId=null;
 function joyMove(e){const r=joyEl.getBoundingClientRect(),R=r.width/2;let dx=e.clientX-(r.left+R),dy=e.clientY-(r.top+R);

@@ -22,13 +22,16 @@ function frame(){
   if(mag>.08){const l=Math.hypot(ix,iy);ix/=l;iy/=l;dx=fx*iy+rx*ix;dz=fz*iy+rz*ix}else mag=0;
   const top=(runOn||keys.ShiftLeft||keys.ShiftRight)?6:3.2, want=mag*top;
   player.speed+=(want-player.speed)*Math.min(1,dt*10);
+  let moved=0;
   if(mag>0){
     let ty=Math.atan2(dx,dz),d=ty-player.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));player.yaw+=d*Math.min(1,dt*12);turn=d*Math.min(1,dt*12)/Math.max(dt,1e-3);
     const r=physics.move(dx*player.speed*dt,dz*player.speed*dt);
-    const moved=Math.hypot(r[0]-player.x,r[1]-player.z)/Math.max(dt,1e-4);
+    moved=Math.hypot(r[0]-player.x,r[1]-player.z)/Math.max(dt,1e-4);
     player.x=r[0];player.z=r[1];
     if(moved<player.speed*.35)player.speed=lerp(player.speed,moved,.5);
   }else if(player.speed>.01){player.speed*=.8}
+  /* what the animation sees is the speed actually travelled, so pushing against a wall (or a stuck key) never plays a walk cycle in place */
+  player.vis=lerp(player.vis||0,moved,Math.min(1,dt*12));if(player.vis<.2)player.vis=0;
   physics.step();
 
   /* jump: crouch -> launch -> air -> land */
@@ -47,9 +50,9 @@ function frame(){
   const accel=(player.speed-prevSpeed)/Math.max(dt,1e-3);prevSpeed=player.speed;
   const kk=Math.min(1,dt*8),lx=clamp(accel*.012,-.12,.12),lz=-clamp(turn*.03,-.12,.12);
   leanGroup.rotation.x+=(lx-leanGroup.rotation.x)*kk;leanGroup.rotation.z+=(lz-leanGroup.rotation.z)*kk;
-  puffT-=dt;if(player.speed>2.4&&puffT<=0){puffT=player.speed>5?.09:.16;spawnPuff()}
+  puffT-=dt;if(player.vis>2.4&&puffT<=0){puffT=player.vis>5?.09:.16;spawnPuff()}
   updatePuffs(dt);
-  character&&character.update(dt,player.speed,elapsed);
+  character&&character.update(dt,player.vis,elapsed);
 
   /* third-person camera */
   camTarget(tgt);tgt.add(cam.pan);

@@ -171,8 +171,8 @@ const crystals=[];
     c.scale.set(.8,1.6,.8);c.position.y=1.7;c.castShadow=true;g.add(c);arena.add(g);crystals.push(c);
     colliders.push({k:'cyl',x,z,r:.65,h:1.2});
   });
-  const peb=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,0),new THREE.MeshStandardMaterial({color:PAL.stone,roughness:1,flatShading:true}),520),mt=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler();
-  for(let i=0;i<520;i++){const r=.05+rnd()*.11;e.set(rnd()*6,rnd()*6,rnd()*6);q.setFromEuler(e);
+  const peb=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,0),new THREE.MeshStandardMaterial({color:new THREE.Color(PAL.stone).lerp(new THREE.Color(PAL.sandLight),.45).multiplyScalar(.82),roughness:1,flatShading:true}),190),mt=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler();
+  for(let i=0;i<190;i++){const r=.04+rnd()*.08;e.set(rnd()*6,rnd()*6,rnd()*6);q.setFromEuler(e);
     mt.compose(new THREE.Vector3((rnd()-.5)*(W-3),r*.3,(rnd()-.5)*(D-3)),q,new THREE.Vector3(r,r*.7,r));peb.setMatrixAt(i,mt)}
   peb.receiveShadow=true;arena.add(peb);
   const dm=new THREE.MeshStandardMaterial({color:PAL.sandLight,roughness:1});

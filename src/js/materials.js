@@ -97,9 +97,9 @@ const detailTex=(function(){const c=document.createElement('canvas');c.width=c.h
 /* TSL node materials replace the old GLSL onBeforeCompile patches (those only worked on the classic WebGL renderer).
    `materialColor` is material.color * map, so the nodes below modulate the normal albedo. */
 const {texture:tslTexture,uv:tslUV,vec2:tslVec2,vec3:tslVec3,vec4:tslVec4,float:tslFloat,mix:tslMix,smoothstep:tslSmooth,positionWorld:tslPosW,materialColor:tslAlbedo}=TSL;
-const sandMat=new THREE.MeshStandardNodeMaterial({map:floorT.map,bumpMap:floorT.bump,bumpScale:1.0,roughness:.97});
+const sandMat=new THREE.MeshStandardNodeMaterial({map:floorT.map,bumpMap:floorT.bump,bumpScale:.45,roughness:.97});
 /* fine grain at 48x32 tiling so the sand does not look smooth up close */
-sandMat.colorNode=(()=>{const dd=tslTexture(detailTex,tslUV().mul(tslVec2(48,32))).r,rgb=tslAlbedo.rgb.mul(dd.mul(.16).add(.92)),l=TSL.dot(rgb,tslVec3(.2126,.7152,.0722));
+sandMat.colorNode=(()=>{const dd=tslTexture(detailTex,tslUV().mul(tslVec2(48,32))).r,rgb=tslAlbedo.rgb.mul(dd.mul(.07).add(.965)),l=TSL.dot(rgb,tslVec3(.2126,.7152,.0722));
   return tslVec4(tslMix(tslVec3(l,l,l),rgb,tslFloat(.72)),tslAlbedo.a)})();   /* 28% desaturated: the sand was the main source of the orange cast */
 
 /* ---- ashlar walls: coursed blocks of varied length, chiselled edges, pitting, water stains ---- */

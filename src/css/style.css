@@ -56,7 +56,7 @@ body{height:100%;margin:0;background:var(--ink);color:var(--fg);font-family:var(
 .idle .hud{opacity:.45}
 .idle .brand{opacity:.5}
 #vig{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 52%,rgba(0,0,0,0) 46%,rgba(4,3,5,.4) 100%)}
-#grain{position:absolute;inset:-50%;pointer-events:none;opacity:.05;mix-blend-mode:overlay;animation:gr 1s steps(5) infinite}
+#grain{position:absolute;inset:-50%;pointer-events:none;opacity:0;display:none;mix-blend-mode:overlay;animation:gr 1s steps(5) infinite}
 @keyframes gr{0%{transform:translate(0,0)}20%{transform:translate(-6%,4%)}40%{transform:translate(5%,-7%)}60%{transform:translate(-4%,-3%)}80%{transform:translate(7%,6%)}100%{transform:translate(0,0)}}
 #c{filter:contrast(1.07) saturate(.86)}
 #loading{position:absolute;inset:0;display:grid;place-items:center;background:var(--ink);color:var(--sand);transition:opacity .5s;z-index:50;padding:16px}

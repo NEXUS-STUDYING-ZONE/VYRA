@@ -84,8 +84,8 @@ const grace=(function(){
 });
 
 /* drifting dust */
-const dustN=240,dustPos=new Float32Array(dustN*3);
+const dustN=80,dustPos=new Float32Array(dustN*3);
 for(let i=0;i<dustN;i++){dustPos[i*3]=(rnd()-.5)*W;dustPos[i*3+1]=.3+rnd()*14;dustPos[i*3+2]=(rnd()-.5)*D}
 const dustGeo=new THREE.BufferGeometry();dustGeo.setAttribute('position',new THREE.BufferAttribute(dustPos,3));
-const dust=particleCloud(dustGeo,dustN,0xf2dca8,.3,.4);scene.add(dust);
+const dust=particleCloud(dustGeo,dustN,0xf2dca8,.18,.18);scene.add(dust);
 
