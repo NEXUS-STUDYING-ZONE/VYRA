@@ -34,7 +34,7 @@ export function readOverrides() {
   const r = q.get('renderer'), t = q.get('quality');
   return {
     renderer: ['webgpu', 'webgl2'].includes(r) ? r : null,
-    quality: ['low', 'medium', 'high'].includes(t) ? t : null,
+    quality: ['low', 'medium', 'high', 'ultra'].includes(t) ? t : null,
   };
 }
 
@@ -43,7 +43,7 @@ function guessTier({ coarse, memory, cores, webgpu, webgl2 }) {
   if (!webgpu && !webgl2) return 'low';
   if (coarse && (memory <= 4 || cores <= 4)) return 'low';     // school tablets / budget phones
   if (coarse || memory <= 4 || cores <= 4) return 'medium';
-  return 'high';
+  return 'high';   // 'ultra' is opt-in (?quality=ultra) until measured on real hardware
 }
 
 export async function detectCapabilities() {

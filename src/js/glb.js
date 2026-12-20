@@ -72,7 +72,7 @@ function adoptGLTF(gltf){
   const m=gltf.scene,box=new THREE.Box3().setFromObject(m),k=CHAR_H/(box.max.y-box.min.y);
   const wrap=new THREE.Group();wrap.add(m);m.scale.multiplyScalar(k);m.position.y=-box.min.y*k;
   m.traverse(o=>{if(o.isMesh){o.castShadow=true;o.frustumCulled=false;
-    if(o.material){o.material.roughness=Math.max(o.material.roughness||0,.8);o.material.metalness=Math.min(o.material.metalness||0,.1);if(o.material.color)o.material.color.multiplyScalar(.75)}
+    if(o.material)o.material=enhanceCharacterMaterial(o.material);   /* see visual.js */
     if(/Hair|Eyes|Eyebrows/.test(o.name)&&o.material){o.material.polygonOffset=true;o.material.polygonOffsetFactor=-2;o.material.polygonOffsetUnits=-2}}});
   let tick=null;
   const loco=ueRig(m,wrap,k);

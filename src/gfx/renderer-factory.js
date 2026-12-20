@@ -125,6 +125,8 @@ export async function initGraphics() {
     if (sun) {
       const n = gfx.profile.shadowMap;
       if (sun.shadow.mapSize.x !== n) { sun.shadow.mapSize.set(n, n); sun.shadow.map?.dispose(); sun.shadow.map = null; }
+      const e = gfx.profile.shadowExtent, c = sun.shadow.camera;
+      Object.assign(c, { left: -e, right: e, top: e, bottom: -e }); c.updateProjectionMatrix();
     }
     return true;
   };

@@ -63,7 +63,8 @@ function frame(){
   camera.position.copy(cam.pos);camera.lookAt(cam.look);
 
   /* light follows player so shadows stay sharp */
-  sun.position.set(player.x+SUN_OFF.x,SUN_OFF.y,player.z+SUN_OFF.z);sun.target.position.set(player.x,0,player.z);
+  {const texel=2*gfx.profile.shadowExtent/gfx.profile.shadowMap,sx=Math.round(player.x/texel)*texel,sz=Math.round(player.z/texel)*texel;   /* snap to the shadow-map grid: no crawling edges */
+  sun.position.set(sx+SUN_OFF.x,SUN_OFF.y,sz+SUN_OFF.z);sun.target.position.set(sx,0,sz)}
 
   /* ambience */
   /* four real point lights glide between the sources nearest the player */

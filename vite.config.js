@@ -6,7 +6,7 @@ import fs from 'node:fs';
    original <script> order, into ONE ES module (`virtual:vyra-game`) with a modern header, so the code keeps
    its exact semantics while using the npm build of three.js. Converting each file to its own ES module is a
    later, mechanical step that this does not block. */
-const GAME_FILES = ['config', 'renderer', 'textures', 'materials', 'lights', 'arena', 'room', 'effects', 'player', 'glb', 'physics', 'loop', 'main'];
+const GAME_FILES = ['config', 'renderer', 'textures', 'materials', 'lights', 'visual', 'arena', 'room', 'effects', 'player', 'glb', 'physics', 'loop', 'main'];
 const HEADER = `
 import * as THREE from 'three/webgpu';
 import * as TSL from 'three/tsl';
