@@ -36,7 +36,7 @@ async function initEnvironment(){
     const dome=new THREE.Mesh(new THREE.SphereGeometry(60,32,16),(()=>{
       const mt=new THREE.MeshBasicNodeMaterial({side:THREE.BackSide,depthWrite:false});
       const y=vNorm(vPosL).y;
-      const sky=vMix(tslVec3(.62,.46,.30),tslVec3(.16,.24,.42),vSmooth(.25,.95,y));        /* warm horizon -> cool zenith */
+      const sky=vMix(tslVec3(.50,.42,.34),tslVec3(.16,.26,.46),vSmooth(.25,.95,y));        /* warm horizon -> cool zenith */
       const stone=tslVec3(.20,.165,.12);                                                  /* arena walls */
       const ground=tslVec3(.16,.11,.065);                                                  /* sand */
       mt.colorNode=vMix(vMix(ground,stone,vSmooth(-.2,.0,y)),sky,vSmooth(.22,.34,y));

@@ -6,8 +6,8 @@ const PL_K=20;
 /* Light colours were authored as raw RGB radiance, so they are read as LINEAR values (setHex with LinearSRGBColorSpace). Surface colours and
    textures go through the normal sRGB->linear conversion. */
 const lightColor=(hex,l)=>(l.color.setHex(hex,THREE.LinearSRGBColorSpace),l);
-const hemi=lightColor(0x6f86a8,new THREE.HemisphereLight(0,0,.5*Math.PI));hemi.groundColor.setHex(0x2a1d12,THREE.LinearSRGBColorSpace);scene.add(hemi);
-const sun = lightColor(0xffd9a0,new THREE.DirectionalLight(0,2.4*Math.PI));
+const hemi=lightColor(0x7f9cc4,new THREE.HemisphereLight(0,0,.5*Math.PI));hemi.groundColor.setHex(0x2a1d12,THREE.LinearSRGBColorSpace);scene.add(hemi);
+const sun = lightColor(0xfff0d6,new THREE.DirectionalLight(0,2.4*Math.PI));
 const SUN_OFF = new THREE.Vector3(-20,20,13);
 sun.castShadow=true; sun.shadow.mapSize.set(gfx.profile.shadowMap,gfx.profile.shadowMap);
 {const e=gfx.profile.shadowExtent;Object.assign(sun.shadow.camera,{left:-e,right:e,top:e,bottom:-e,near:1,far:90})}

@@ -99,7 +99,8 @@ const detailTex=(function(){const c=document.createElement('canvas');c.width=c.h
 const {texture:tslTexture,uv:tslUV,vec2:tslVec2,vec3:tslVec3,vec4:tslVec4,float:tslFloat,mix:tslMix,smoothstep:tslSmooth,positionWorld:tslPosW,materialColor:tslAlbedo}=TSL;
 const sandMat=new THREE.MeshStandardNodeMaterial({map:floorT.map,bumpMap:floorT.bump,bumpScale:1.0,roughness:.97});
 /* fine grain at 48x32 tiling so the sand does not look smooth up close */
-sandMat.colorNode=(()=>{const dd=tslTexture(detailTex,tslUV().mul(tslVec2(48,32))).r;return tslVec4(tslAlbedo.rgb.mul(dd.mul(.5).add(.78)),tslAlbedo.a)})();
+sandMat.colorNode=(()=>{const dd=tslTexture(detailTex,tslUV().mul(tslVec2(48,32))).r,rgb=tslAlbedo.rgb.mul(dd.mul(.16).add(.92)),l=TSL.dot(rgb,tslVec3(.2126,.7152,.0722));
+  return tslVec4(tslMix(tslVec3(l,l,l),rgb,tslFloat(.72)),tslAlbedo.a)})();   /* 28% desaturated: the sand was the main source of the orange cast */
 
 /* ---- ashlar walls: coursed blocks of varied length, chiselled edges, pitting, water stains ---- */
 const wallT=texPair(1024,1024,(g,gb,w,h)=>{
@@ -206,7 +207,7 @@ const rockT=texPair(256,256,(g,gb,w,h)=>{
 },{repeat:true});
 const darkMetal=new THREE.MeshStandardMaterial({color:0x2c2a28,roughness:.6,metalness:.4});
 /* Souls-like grade: desaturated, cool stone; ash-dusted floor; aged wood */
-stoneMat.color.setRGB(.56,.58,.66);colMat.color.setRGB(.56,.58,.66);sandMat.color.setRGB(.66,.61,.54);
+stoneMat.color.setRGB(.56,.58,.66);colMat.color.setRGB(.56,.58,.66);sandMat.color.setRGB(.6,.57,.52);
 slabMats.forEach(m=>m.color.setRGB(.6,.6,.68));crateMats.forEach(m=>m.color.setRGB(.7,.63,.56));stoneCapMat.color.set(0x4d4942);
 /* mossy tint near the floor and darkening towards the ceiling, driven by world height */
 function grime(m){const gh=tslPosW.y;

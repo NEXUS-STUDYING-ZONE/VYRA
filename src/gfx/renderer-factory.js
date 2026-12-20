@@ -31,8 +31,8 @@ function freshCanvas(old) {
 function configure(r, tier) {
   const p = PROFILES[tier];
   r.setPixelRatio(effectivePixelRatio(p));
-  r.toneMapping = THREE.ACESFilmicToneMapping;
-  r.toneMappingExposure = 1.05;
+  r.toneMapping = THREE.NeutralToneMapping;     // ACES washed everything towards a yellow haze; Neutral keeps hue and contrast
+  r.toneMappingExposure = 1.15;
   r.shadowMap.enabled = p.shadows;
   r.shadowMap.type = THREE.PCFShadowMap;       // PCFSoftShadowMap was removed from WebGPURenderer
   return r;

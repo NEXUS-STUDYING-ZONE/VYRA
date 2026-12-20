@@ -43,7 +43,7 @@
   skyPos.forEach((p,i)=>{mt.compose(new THREE.Vector3(p[0],WALL_H+.3,p[1]),qx,new THREE.Vector3(1,1,1));panels.setMatrixAt(i,mt);addHalo(arena,p[0],WALL_H-1.2,p[1],11,0xffd890,.32)});arena.add(panels);
   /* light shafts that follow the sun direction */
   const dir=SUN_OFF.clone().negate().normalize(),len=WALL_H/-dir.y,qs=new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),dir);
-  const shaftMat=new THREE.MeshBasicMaterial({color:0xffdca0,transparent:true,opacity:.07,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide});
+  const shaftMat=new THREE.MeshBasicMaterial({color:0xffdca0,transparent:true,opacity:.03,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide});
   skyPos.filter((p,i)=>i%2===0).forEach(p=>{
     const m=new THREE.Mesh(new THREE.CylinderGeometry(2.7,3.3,len,18,1,true),shaftMat);
     m.quaternion.copy(qs);m.position.set(p[0]+dir.x*len/2,WALL_H+dir.y*len/2,p[1]+dir.z*len/2);m.renderOrder=2;arena.add(m)});
