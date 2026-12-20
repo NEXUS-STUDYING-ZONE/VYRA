@@ -78,7 +78,7 @@ function frame(){
   banners.forEach(b=>{b.g.children[0].rotation.x=Math.sin(elapsed*.8+b.ph)*.025});
   const dp=dustGeo.attributes.position;for(let i=0;i<dustN;i++){let x=dp.getX(i)+dt*.5,y=dp.getY(i)+Math.sin(elapsed+i)*dt*.1;if(x>W/2)x=-W/2;dp.setXY(i,x,y)}dp.needsUpdate=true;
 
-  renderer.render(scene,camera);
+  const _r0=performance.now();renderer.render(scene,camera);if(gfx.debug)gfx.debug.frame(performance.now()-_r0);
   if(!loaded){loaded=true;$('loading').classList.add('done')}
 
   /* fps + adaptive quality for school tablets */
