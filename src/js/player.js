@@ -62,49 +62,87 @@ $('fs').onclick=()=>{const el=document.documentElement;
   else{const f=el.requestFullscreen||el.webkitRequestFullscreen;try{const r=f&&f.call(el);r&&r.catch&&r.catch(()=>{$('fs').textContent='غير متاح هنا'})}catch(_){$('fs').textContent='غير متاح هنا'}}};
 
 
-/* ---- player stats + HUD binding (stamina / dodge are real; health & XP are driven through VYRA.stats for the combat system) ---- */
-const stats={hp:100,maxHp:100,st:100,maxSt:100,level:1,xp:0,xpNext:100,stDelay:0,exhausted:false,
-  dodgeT:0,dodgeCd:0,dodgeDir:{x:0,z:0},DODGE_COST:25,DODGE_TIME:.32,DODGE_CD:.9,JUMP_COST:10};
-const hudEl={hpFill:$('hpFill'),hpGhost:$('hpGhost'),hpTxt:$('hpTxt'),hpBar:$('hpBar'),stFill:$('stFill'),stBar:$('stBar'),xpFill:$('xpFill'),xpBar:$('xpBar'),
-  lvNum:$('lvNum'),lvLabel:$('lvLabel'),dodge:$('dodge'),dodgeCd:$('dodgeCd'),cmp:$('cmpTrack')};
+/* ---- combat-facing player state + HUD binding ----
+   Real now: stamina, dodge, guard (hold), healing flask, lock-on, death/respawn. Waiting for a combat system: damage dealt/received,
+   souls and boss data. Those are driven through VYRA.damage / heal / gainSouls / boss(), and attacks fire a 'vyra:attack' event. */
+const stats={hp:100,maxHp:100,st:100,maxSt:100,souls:0,flasks:3,maxFlasks:3,stDelay:0,exhausted:false,
+  dodgeT:0,dodgeCd:0,dodgeDir:{x:0,z:0},atkT:0,guard:false,flaskT:0,healLeft:0,dead:false,deadT:0,lock:null,hurt:0,
+  DODGE_COST:25,DODGE_TIME:.32,DODGE_CD:.9,JUMP_COST:10,LIGHT_COST:15,HEAVY_COST:30};
+const hudEl={hpFill:$('hpFill'),hpGhost:$('hpGhost'),hpBar:$('hpBar'),stFill:$('stFill'),stBar:$('stBar'),dodge:$('dodge'),dodgeCd:$('dodgeCd'),
+  flask:$('flask'),flaskN:$('flaskN'),guard:$('guard'),lock:$('lock'),reticle:$('reticle'),hurt:$('hurt'),death:$('death'),
+  souls:$('soulsNum'),soulsGain:$('soulsGain'),boss:$('boss'),bossName:$('bossName'),bossFill:$('bossFill'),bossGhost:$('bossGhost'),light:$('light'),heavy:$('heavy')};
 const hudCache={};
-function setVar(el,key,v){const k=key+Math.round(v*1000);if(hudCache[key]===k)return;hudCache[key]=k;el.style.setProperty('--v',v)}
-function damage(n){stats.hp=clamp(stats.hp-n,0,stats.maxHp)}
+function setVar(el,key,v){const k=Math.round(v*500);if(hudCache[key]===k)return;hudCache[key]=k;el.style.setProperty('--v',v)}
+function spent(btn){btn.classList.add('spent');setTimeout(()=>btn.classList.remove('spent'),280)}
+const moveMul=()=>(stats.guard?.55:1)*(stats.atkT>0?.35:1)*(stats.flaskT>0?.4:1);
+function damage(n,o={}){if(stats.dead)return;
+  if(stats.guard&&!o.unblockable&&stats.st>0){stats.st=Math.max(0,stats.st-n*.8);stats.stDelay=1;n*=.3}   /* a raised guard absorbs most of the hit and costs stamina */
+  stats.hp=clamp(stats.hp-n,0,stats.maxHp);stats.hurt=1;if(stats.hp<=0)die()}
 function heal(n){stats.hp=clamp(stats.hp+n,0,stats.maxHp)}
-function gainXp(n){stats.xp+=n;while(stats.xp>=stats.xpNext){stats.xp-=stats.xpNext;stats.level++;stats.xpNext=Math.round(stats.xpNext*1.35)}}
+function gainSouls(n){stats.souls+=n;hudEl.soulsGain.textContent='+'+n;hudEl.soulsGain.classList.add('on');clearTimeout(gainSouls.t);gainSouls.t=setTimeout(()=>hudEl.soulsGain.classList.remove('on'),1400)}
+function boss(name,hp,max){if(!name){hudEl.boss.hidden=true;return}
+  if(hudEl.boss.hidden){hudEl.boss.hidden=false;hudEl.bossName.textContent=name}
+  const v=clamp(hp/max,0,1);hudEl.bossFill.style.setProperty('--v',v);hudEl.bossGhost.style.setProperty('--v',v)}
+function die(){stats.dead=true;stats.deadT=4.2;setGuard(false);stats.lock=null;hudEl.death.hidden=false}
+function respawn(){stats.dead=false;stats.hp=stats.maxHp;stats.st=stats.maxSt;stats.flasks=stats.maxFlasks;stats.hurt=0;hudEl.death.hidden=true;
+  player.x=-3;player.z=13;resetCamera()}
+const busy=()=>stats.dead||stats.dodgeT>0||stats.atkT>0||stats.flaskT>0||motion.air;
 function tryDodge(){
-  if(stats.dodgeT>0||stats.dodgeCd>0||motion.air||stats.st<stats.DODGE_COST)return false;
+  if(busy()||stats.dodgeCd>0||stats.st<stats.DODGE_COST){spent(hudEl.dodge);return false}
   let ix=0,iy=0;if(keys.KeyD||keys.ArrowRight)ix+=1;if(keys.KeyA||keys.ArrowLeft)ix-=1;if(keys.KeyW||keys.ArrowUp)iy+=1;if(keys.KeyS||keys.ArrowDown)iy-=1;
   ix+=joy.x;iy+=joy.y;
   const fx=-Math.sin(cam.yaw),fz=-Math.cos(cam.yaw),rx=Math.cos(cam.yaw),rz=-Math.sin(cam.yaw);
   let dx=0,dz=0;const l=Math.hypot(ix,iy);
   if(l>.2){dx=(fx*iy+rx*ix)/l;dz=(fz*iy+rz*ix)/l}else{dx=Math.sin(player.yaw);dz=Math.cos(player.yaw)}   /* no input: dodge forward */
   stats.dodgeDir.x=dx;stats.dodgeDir.z=dz;stats.dodgeT=stats.DODGE_TIME;stats.dodgeCd=stats.DODGE_CD;
-  stats.st-=stats.DODGE_COST;stats.stDelay=.9;
-  for(let i=0;i<8;i++)spawnPuff();
-  return true}
-$('dodge').addEventListener('pointerdown',e=>{tryDodge();e.preventDefault()});
-window.addEventListener('keydown',e=>{if(e.code==='KeyX'&&!e.repeat&&!e.ctrlKey&&!e.metaKey)tryDodge()});
-/* per-frame: regen, exhaustion, bar fills, compass */
-(function buildCompass(){const px=2.6,L={0:'ش',90:'ق',180:'ج',270:'غ'};let h='';
-  for(let d=-360;d<=360;d+=15){const a=((d%360)+360)%360,big=a%45===0;
-    h+=`<i class="t${big?' big':''}" style="left:${d*px}px"></i>`;
-    if(a%90===0)h+=`<span class="l${a===0?' n':''}" style="left:${d*px}px">${L[a]}</span>`}
-  hudEl.cmp.innerHTML=h;hudEl.cmp.dataset.px=px})();
+  stats.st-=stats.DODGE_COST;stats.stDelay=.9;for(let i=0;i<8;i++)spawnPuff();return true}
+function attack(heavy){const cost=heavy?stats.HEAVY_COST:stats.LIGHT_COST,b=heavy?hudEl.heavy:hudEl.light;
+  if(busy()||stats.st<cost){spent(b);return}
+  stats.st-=cost;stats.stDelay=.8;stats.atkT=heavy?.8:.5;slashFx(heavy);
+  window.dispatchEvent(new CustomEvent('vyra:attack',{detail:{heavy,x:player.x,z:player.z,yaw:player.yaw}}))}
+function setGuard(on){on=on&&!stats.dead;if(stats.guard===on)return;stats.guard=on;hudEl.guard.setAttribute('aria-pressed',on);hudEl.guard.classList.toggle('on',on)}
+function useFlask(){if(busy()||stats.flasks<=0||stats.hp>=stats.maxHp){spent(hudEl.flask);return}
+  stats.flasks--;stats.flaskT=.9;stats.healLeft=45}
+function toggleLock(){
+  if(stats.lock){stats.lock=null;return}
+  let best=null,bd=18;for(const t of lockTargets){const d=Math.hypot(t.x-player.x,t.z-player.z);if(d<bd){bd=d;best=t}}
+  if(best)stats.lock=best;else spent(hudEl.lock)}
+function bind(btn,fn){btn.addEventListener('pointerdown',e=>{fn();e.preventDefault()});btn.addEventListener('click',e=>{if(e.detail===0)fn()})}
+bind($('dodge'),tryDodge);bind(hudEl.light,()=>attack(false));bind(hudEl.heavy,()=>attack(true));bind(hudEl.flask,useFlask);bind(hudEl.lock,toggleLock);
+hudEl.guard.addEventListener('pointerdown',e=>{setGuard(true);hudEl.guard.setPointerCapture(e.pointerId);e.preventDefault()});
+['pointerup','pointercancel'].forEach(n=>hudEl.guard.addEventListener(n,()=>setGuard(false)));
+window.addEventListener('keydown',e=>{if(e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;
+  if(e.code==='KeyX')tryDodge();else if(e.code==='KeyJ')attack(false);else if(e.code==='KeyK')attack(true);else if(e.code==='KeyR')useFlask();
+  else if(e.code==='KeyT')toggleLock();else if(e.code==='KeyL')setGuard(true)});
+window.addEventListener('keyup',e=>{if(e.code==='KeyL')setGuard(false)});
+window.addEventListener('blur',()=>setGuard(false));
+const _lp=new THREE.Vector3();let soulsShown=0;
 function updateHud(dt,running,moving){
-  if(stats.dodgeT>0)stats.dodgeT=Math.max(0,stats.dodgeT-dt);
-  if(stats.dodgeCd>0)stats.dodgeCd=Math.max(0,stats.dodgeCd-dt);
-  if(running&&moving){stats.st-=14*dt;stats.stDelay=.7}
-  if(stats.stDelay>0)stats.stDelay-=dt;else stats.st+=(moving&&running?0:28)*dt;
+  for(const k of ['dodgeT','dodgeCd','atkT','flaskT'])if(stats[k]>0)stats[k]=Math.max(0,stats[k]-dt);
+  if(stats.healLeft>0){const h=Math.min(stats.healLeft,50*dt);stats.healLeft-=h;heal(h)}
+  if(stats.dead){stats.deadT-=dt;if(stats.deadT<=0)respawn()}
+  if(running&&moving&&!stats.guard){stats.st-=14*dt;stats.stDelay=.7}
+  if(stats.stDelay>0)stats.stDelay-=dt;else stats.st+=((running&&moving)?0:(stats.guard?10:28))*dt;
   stats.st=clamp(stats.st,0,stats.maxSt);
   if(stats.st<=0)stats.exhausted=true;else if(stats.st>=25)stats.exhausted=false;
-  setVar(hudEl.hpFill,'hp',stats.hp/stats.maxHp);setVar(hudEl.hpGhost,'hpg',stats.hp/stats.maxHp);
-  setVar(hudEl.stFill,'st',stats.st/stats.maxSt);setVar(hudEl.xpFill,'xp',stats.xp/stats.xpNext);
-  const hpT=Math.ceil(stats.hp);if(hudEl.hpTxt.textContent!==String(hpT)){hudEl.hpTxt.textContent=hpT;hudEl.hpBar.setAttribute('aria-valuenow',hpT)}
+  if(stats.hurt>0)stats.hurt=Math.max(0,stats.hurt-dt*1.6);
+  setVar(hudEl.hpFill,'hp',stats.hp/stats.maxHp);setVar(hudEl.hpGhost,'hpg',stats.hp/stats.maxHp);setVar(hudEl.stFill,'st',stats.st/stats.maxSt);
+  const hpN=String(Math.ceil(stats.hp));if(hudEl.hpBar.getAttribute('aria-valuenow')!==hpN)hudEl.hpBar.setAttribute('aria-valuenow',hpN);
   hudEl.stBar.classList.toggle('low',stats.exhausted||stats.st<25);
-  const lv=String(stats.level);if(hudEl.lvNum.textContent!==lv){hudEl.lvNum.textContent=lv;hudEl.lvLabel.textContent=lv}
-  const cd=stats.dodgeCd>0?stats.dodgeCd/stats.DODGE_CD*100:0;const cdK='c'+Math.round(cd);
+  const low=stats.hp/stats.maxHp<.3?(.3-stats.hp/stats.maxHp)/.3*.55:0,ho=Math.round(Math.min(1,Math.max(stats.hurt*.9,low))*50)/50;
+  if(hudCache.ho!==ho){hudCache.ho=ho;hudEl.hurt.style.opacity=ho}
+  const cd=stats.dodgeCd>0?stats.dodgeCd/stats.DODGE_CD*100:0,cdK=Math.round(cd);
   if(hudCache.cd!==cdK){hudCache.cd=cdK;hudEl.dodgeCd.style.setProperty('--cd',cd+'%')}
-  hudEl.dodge.classList.toggle('off',stats.st<stats.DODGE_COST);
-  let th=-cam.yaw*57.2958;th=((th+180)%360+360)%360-180;
-  hudEl.cmp.style.transform=`translateX(${-th*hudEl.cmp.dataset.px}px)`}
+  hudEl.dodge.classList.toggle('spent',stats.st<stats.DODGE_COST&&stats.dodgeCd<=0);
+  if(hudCache.fn!==stats.flasks){hudCache.fn=stats.flasks;hudEl.flaskN.textContent=stats.flasks;hudEl.flask.classList.toggle('empty',stats.flasks<=0)}
+  soulsShown+=(stats.souls-soulsShown)*Math.min(1,dt*6);if(Math.abs(stats.souls-soulsShown)<.5)soulsShown=stats.souls;
+  const sn=Math.round(soulsShown).toLocaleString('en-US');if(hudCache.sn!==sn){hudCache.sn=sn;hudEl.souls.textContent=sn}
+  /* lock-on: face the target, show a reticle, release when it is out of range */
+  const t=stats.lock;
+  if(t&&Math.hypot(t.x-player.x,t.z-player.z)>22)stats.lock=null;
+  if(stats.lock){const dx=t.x-player.x,dz=t.z-player.z;let d=Math.atan2(-dx,-dz)-cam.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));
+    cam.yaw+=d*Math.min(1,dt*6);cam.pitch=lerp(cam.pitch,.42,Math.min(1,dt*3));
+    _lp.set(t.x,t.y,t.z).project(camera);
+    if(_lp.z<1){hudEl.reticle.hidden=false;hudEl.reticle.style.transform=`translate(${(_lp.x*.5+.5)*innerWidth}px,${(-_lp.y*.5+.5)*innerHeight}px)`}else hudEl.reticle.hidden=true}
+  else if(!hudEl.reticle.hidden)hudEl.reticle.hidden=true;
+  if(hudCache.lk!==!!stats.lock){hudCache.lk=!!stats.lock;hudEl.lock.setAttribute('aria-pressed',!!stats.lock)}}

@@ -1,6 +1,7 @@
 'use strict';
 /* ============ 6. ARENA ============ */
 const arena = new THREE.Group(); scene.add(arena);
+const lockTargets = [];   // things the camera can lock onto (training dummies)
 const colliders = [];   // shared data for both physics back-ends
 
 const floor = new THREE.Mesh(new THREE.PlaneGeometry(W,D),sandMat);
@@ -152,7 +153,7 @@ const crystals=[];
     mk(g,new THREE.TorusGeometry(.26,.03,6,16),cloth,0,1.05,0).rotation.x=Math.PI/2;
     mk(g,new THREE.SphereGeometry(.17,12,10),straw,0,1.86,0);
     mk(g,new THREE.TorusGeometry(.17,.02,6,14),cloth,0,1.9,0).rotation.x=Math.PI/2;
-    arena.add(g);colliders.push({k:'cyl',x,z,r:.42,h:2});
+    arena.add(g);colliders.push({k:'cyl',x,z,r:.42,h:2});lockTargets.push({x,z,y:1.3});
   }
   function rack(x,z,rot){
     const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=rot;

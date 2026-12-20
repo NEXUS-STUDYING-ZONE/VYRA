@@ -16,12 +16,13 @@ function frame(){
   if(keys.KeyD||keys.ArrowRight)ix+=1;if(keys.KeyA||keys.ArrowLeft)ix-=1;
   if(keys.KeyW||keys.ArrowUp)iy+=1;if(keys.KeyS||keys.ArrowDown)iy-=1;
   if(keys.KeyQ)cam.yaw+=dt*1.6;if(keys.KeyE)cam.yaw-=dt*1.6;
+  if(stats.dead){ix=0;iy=0}
   let mag=Math.min(1,Math.hypot(ix,iy));
   const fx=-Math.sin(cam.yaw),fz=-Math.cos(cam.yaw),rx=Math.cos(cam.yaw),rz=-Math.sin(cam.yaw);
   let dx=0,dz=0;
   if(mag>.08){const l=Math.hypot(ix,iy);ix/=l;iy/=l;dx=fx*iy+rx*ix;dz=fz*iy+rz*ix}else mag=0;
-  const wantRun=(runOn||keys.ShiftLeft||keys.ShiftRight)&&!stats.exhausted;
-  let want=mag*(wantRun?6:3.2);
+  const wantRun=(runOn||keys.ShiftLeft||keys.ShiftRight)&&!stats.exhausted&&!stats.guard&&stats.atkT<=0;
+  let want=mag*(wantRun?6:3.2)*moveMul();
   if(stats.dodgeT>0){dx=stats.dodgeDir.x;dz=stats.dodgeDir.z;mag=1;want=4+9*(stats.dodgeT/stats.DODGE_TIME);player.speed=want}   /* dodge: a short, decelerating burst */
   else player.speed+=(want-player.speed)*Math.min(1,dt*10);
   let moved=0;
@@ -39,7 +40,7 @@ function frame(){
 
   /* jump: crouch -> launch -> air -> land */
   const onGround=!motion.air&&motion.y<=0;
-  if(motion.jumpReq){motion.jumpReq=false;if(onGround&&motion.crouchT<=0&&motion.landT<=.12&&stats.dodgeT<=0&&stats.st>=stats.JUMP_COST){motion.crouchT=.16;stats.st-=stats.JUMP_COST;stats.stDelay=.7}}
+  if(motion.jumpReq){motion.jumpReq=false;if(onGround&&motion.crouchT<=0&&motion.landT<=.12&&!stats.dead&&stats.dodgeT<=0&&stats.st>=stats.JUMP_COST){motion.crouchT=.16;stats.st-=stats.JUMP_COST;stats.stDelay=.7}}
   if(motion.crouchT>0){motion.crouchT-=dt;if(motion.crouchT<=0){motion.vy=6.6;motion.air=true;motion.y=.001}}
   if(motion.air){motion.vy-=18*dt;motion.y+=motion.vy*dt;
     if(motion.y<=0){motion.y=0;motion.air=false;motion.landT=.24;motion.vy=0;spawnLanding()}}

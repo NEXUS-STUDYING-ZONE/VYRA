@@ -26,26 +26,28 @@
     <aside class="info" aria-label="مقاييس المشهد"><b>المقاييس</b><br>الساحة: 96 × 64 م · الجدران: 16 م<br>الشخصية: 1.8 م · صندوق: 1.4 م · برميل: 1.1 م</aside>
     <a class="credit" href="https://game-icons.net" target="_blank" rel="noopener">الأيقونات: game-icons.net · CC BY 3.0</a>
   </div>
-  <section class="plate hud" aria-label="حالة اللاعب">
-    <div class="portrait"><span class="ic i-helm" aria-hidden="true"></span><b class="lv" id="lvNum" aria-label="المستوى">1</b></div>
-    <div class="bars">
-      <div class="who"><span>المصارع</span><small>المستوى <span id="lvLabel">1</span></small></div>
-      <div class="bar hp" id="hpBar" role="progressbar" aria-label="الصحة" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
-        <i class="ghost" id="hpGhost"></i><i class="fill" id="hpFill"></i><span class="ic i-hp" aria-hidden="true"></span><em id="hpTxt">100</em></div>
-      <div class="bar st" id="stBar" role="progressbar" aria-label="الاستمينا" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
-        <i class="fill" id="stFill"></i><span class="ic i-stamina" aria-hidden="true"></span></div>
-      <div class="bar xp" id="xpBar" role="progressbar" aria-label="الخبرة" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i class="fill" id="xpFill"></i></div>
-    </div>
+  <section class="vitals hud" aria-label="حالة اللاعب">
+    <div class="bar hp" id="hpBar" role="progressbar" aria-label="الصحة" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><i class="ghost" id="hpGhost"></i><i class="fill" id="hpFill"></i></div>
+    <div class="bar st" id="stBar" role="progressbar" aria-label="الاستمينا" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><i class="fill" id="stFill"></i></div>
   </section>
-  <div class="compass hud" aria-hidden="true"><div class="track" id="cmpTrack"></div><i class="needle"></i></div>
+  <div class="boss hud-boss" id="boss" hidden><span class="boss-name" id="bossName"></span><div class="bar hp" role="progressbar" aria-label="صحة الزعيم" id="bossBar"><i class="ghost" id="bossGhost"></i><i class="fill" id="bossFill"></i></div></div>
+  <div class="souls hud" aria-label="الأرواح"><span class="ic i-souls" aria-hidden="true"></span><b id="soulsNum">0</b><em id="soulsGain" aria-hidden="true"></em></div>
+  <div class="reticle" id="reticle" hidden aria-hidden="true"></div>
+  <div id="hurt" aria-hidden="true"></div>
+  <div id="death" role="alert" hidden><b>لقد مُتَّ</b><span>YOU DIED</span></div>
   <div id="joy" class="hud" role="application" aria-label="عصا الحركة"><div id="knob"></div></div>
   <div class="cam hud" role="group" aria-label="الكاميرا">
-    <button class="abtn mini" id="reset" type="button" aria-label="إعادة الكاميرا" data-tip="إعادة الكاميرا" data-kbd="C"><span class="dish"><span class="glyph ic i-camera"></span></span></button>
+    <button class="sbtn mini" id="reset" type="button" aria-label="إعادة الكاميرا" data-tip="إعادة الكاميرا" data-kbd="C"><span class="glyph ic i-camera"></span></button>
+    <button class="sbtn mini" id="lock" type="button" aria-pressed="false" aria-label="قفل على الهدف" data-tip="قفل على الهدف" data-kbd="T"><span class="glyph ic i-lock"></span><kbd>T</kbd></button>
   </div>
   <div class="act hud">
-    <button class="abtn run" id="run" type="button" aria-pressed="false" aria-label="ركض" data-tip="ركض (اضغط مطوّلًا Shift)" data-kbd="Shift"><span class="dish"><span class="glyph ic i-run"></span></span></button>
-    <button class="abtn dodge" id="dodge" type="button" aria-label="مراوغة" data-tip="مراوغة" data-kbd="X"><span class="dish"><span class="glyph ic i-dodge"></span></span><i class="cd" id="dodgeCd"></i><kbd>X</kbd></button>
-    <button class="abtn jump" id="jump" type="button" aria-label="قفز" data-tip="قفز" data-kbd="Space"><span class="dish"><span class="glyph ic i-jump"></span></span><kbd>Space</kbd></button>
+    <button class="sbtn light" id="light" type="button" aria-label="هجوم خفيف" data-tip="هجوم خفيف" data-kbd="J"><span class="glyph ic i-light"></span><kbd>J</kbd></button>
+    <button class="sbtn heavy" id="heavy" type="button" aria-label="هجوم ثقيل" data-tip="هجوم ثقيل" data-kbd="K"><span class="glyph ic i-heavy"></span><kbd>K</kbd></button>
+    <button class="sbtn guard" id="guard" type="button" aria-pressed="false" aria-label="صدّ" data-tip="صدّ (اضغط مطوّلًا)" data-kbd="L"><span class="glyph ic i-guard"></span><kbd>L</kbd></button>
+    <button class="sbtn dodge" id="dodge" type="button" aria-label="مراوغة" data-tip="مراوغة" data-kbd="X"><span class="glyph ic i-dodge"></span><i class="cd" id="dodgeCd"></i><kbd>X</kbd></button>
+    <button class="sbtn flask" id="flask" type="button" aria-label="قارورة الشفاء" data-tip="قارورة الشفاء" data-kbd="R"><span class="glyph ic i-flask"></span><b id="flaskN">3</b><kbd>R</kbd></button>
+    <button class="sbtn jump" id="jump" type="button" aria-label="قفز" data-tip="قفز" data-kbd="Space"><span class="glyph ic i-jump"></span><kbd>Space</kbd></button>
+    <button class="sbtn run" id="run" type="button" aria-pressed="false" aria-label="ركض" data-tip="ركض (اضغط مطوّلًا Shift)" data-kbd="Shift"><span class="glyph ic i-run"></span></button>
   </div>
   <input type="file" id="glbIn" accept=".glb,.gltf" hidden>
   <div id="vig"></div>
