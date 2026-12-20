@@ -36,7 +36,7 @@ function frame(){
   if(motion.jumpReq){motion.jumpReq=false;if(onGround&&motion.crouchT<=0&&motion.landT<=.12)motion.crouchT=.16}
   if(motion.crouchT>0){motion.crouchT-=dt;if(motion.crouchT<=0){motion.vy=6.6;motion.air=true;motion.y=.001}}
   if(motion.air){motion.vy-=18*dt;motion.y+=motion.vy*dt;
-    if(motion.y<=0){motion.y=0;motion.air=false;motion.landT=.24;motion.vy=0;for(let i=0;i<9;i++)spawnPuff()}}
+    if(motion.y<=0){motion.y=0;motion.air=false;motion.landT=.24;motion.vy=0;spawnLanding()}}
   if(motion.landT>0)motion.landT-=dt;
   motion.cw=motion.crouchT>0?sstep01(1-motion.crouchT/.16):0;
   motion.lw=motion.landT>0?sstep01(motion.landT/.24):0;
