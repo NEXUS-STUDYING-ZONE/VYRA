@@ -31,3 +31,14 @@ window.addEventListener('keydown', e => {
   if (e.code === 'Equal' || e.code === 'NumpadAdd') zoom(-150);
   if (e.code === 'Minus' || e.code === 'NumpadSubtract') zoom(150);
 });
+
+/* Studio entry: opens studio/index.html once the Studio page ships; until then say so instead of landing on a 404. */
+$('studio').addEventListener('click', async function () {
+  const label = this.textContent;
+  try {
+    const r = await fetch('studio/index.html', { method: 'HEAD', cache: 'no-store' });
+    if (r.ok) { location.href = 'studio/index.html'; return; }
+  } catch (_) { /* offline: fall through */ }
+  this.textContent = 'الاستوديو قيد التجهيز';
+  setTimeout(() => { this.textContent = label; }, 2500);
+});
