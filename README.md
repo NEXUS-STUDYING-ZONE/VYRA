@@ -68,3 +68,10 @@ npm run build      # -> dist/
 Renderer: `src/gfx/` picks WebGPU when an adapter exists, otherwise WebGPURenderer's WebGL2 backend. Force with `?renderer=webgl2` / `?renderer=webgpu`, quality with `?quality=low|medium|high`.
 Game scripts in `src/js/` are still joined into one module by `vite.config.js` (`virtual:vyra-game`).
 Static assets live in `public/assets/`.
+
+## Deployment (GitHub Pages)
+The site must be **built** (`npm run build`); serving the repository root directly cannot work because the source uses npm imports.
+`.github/workflows/pages.yml` builds and deploys `dist/` on every push to `main`. One-time setting:
+Repository **Settings → Pages → Build and deployment → Source: GitHub Actions**.
+Loading screen: real staged progress (caps / renderer / game code / character / physics / first frame), timeouts, WebGPU→WebGL2 fallback
+and a retry button on fatal errors are implemented in the inline controller in `index.html` + `src/loader/loading.js`.

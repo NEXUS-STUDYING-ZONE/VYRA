@@ -39,7 +39,18 @@ body{height:100%;margin:0;background:var(--ink);color:var(--fg);font-family:var(
 #grain{position:absolute;inset:-50%;pointer-events:none;opacity:.2;mix-blend-mode:overlay;animation:gr 1s steps(5) infinite}
 @keyframes gr{0%{transform:translate(0,0)}20%{transform:translate(-6%,4%)}40%{transform:translate(5%,-7%)}60%{transform:translate(-4%,-3%)}80%{transform:translate(7%,6%)}100%{transform:translate(0,0)}}
 #c{filter:contrast(1.07) saturate(.86)}
-#loading{position:absolute;inset:0;display:grid;place-items:center;background:var(--ink);color:var(--sand);font-family:var(--font-display);letter-spacing:.2em;transition:opacity .5s}
+#loading{position:absolute;inset:0;display:grid;place-items:center;background:var(--ink);color:var(--sand);transition:opacity .5s;z-index:50;padding:16px}
+.ld-box{width:min(420px,92vw);text-align:center;font-family:var(--font-ui)}
+.ld-logo{display:block;font-family:var(--font-display);font-weight:400;font-size:2rem;letter-spacing:.4em;margin-bottom:22px;text-shadow:0 0 14px rgba(232,201,138,.45)}
+.ld-bar{height:8px;border-radius:6px;background:rgba(232,201,138,.15);overflow:hidden;border:1px solid rgba(232,201,138,.3)}
+.ld-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#b98a3c,var(--sand));transition:width .25s ease-out}
+.ld-bar.err i{background:#b5483a}
+.ld-row{display:flex;justify-content:space-between;margin-top:10px;font-size:.95rem;color:var(--fg)}
+.ld-sub{margin-top:6px;font-size:.8rem;color:var(--muted);min-height:1.1em;word-break:break-all}
+.ld-warn{margin-top:10px;font-size:.8rem;color:#e8b06a;white-space:pre-line}
+#ldErr p{margin:16px 0 10px;color:#f1c9a8;line-height:1.7}
+#ldErr details{margin-top:12px;text-align:left;direction:ltr;font-size:.7rem;color:var(--muted)}
+#ldErr pre{white-space:pre-wrap;max-height:160px;overflow:auto;margin:6px 0 0}
 #loading.done{opacity:0;pointer-events:none}
 @media (max-width:520px){.info{display:none}.tools{width:128px}#joy{width:116px;height:116px}}
 @media (prefers-reduced-motion:reduce){#loading{transition:none}#grain{animation:none}}

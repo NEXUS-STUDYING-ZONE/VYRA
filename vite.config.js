@@ -12,6 +12,7 @@ import * as THREE from 'three/webgpu';
 import * as TSL from 'three/tsl';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { gfx } from '/src/gfx/state.js';
+import { loading } from '/src/loader/loading.js';
 let renderer = gfx.renderer;                         // replaced by gfx after a GPU device / context loss
 const maxAniso = Math.min(gfx.profile.aniso, renderer.getMaxAnisotropy ? renderer.getMaxAnisotropy() : (renderer.capabilities?.getMaxAnisotropy?.() ?? 1));
 gfx.onRendererReplaced = r => { renderer = r; if (typeof resize === 'function') resize(); };

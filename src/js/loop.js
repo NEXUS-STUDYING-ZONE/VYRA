@@ -79,7 +79,7 @@ function frame(){
   const dp=dustGeo.attributes.position;for(let i=0;i<dustN;i++){let x=dp.getX(i)+dt*.5,y=dp.getY(i)+Math.sin(elapsed+i)*dt*.1;if(x>W/2)x=-W/2;dp.setXY(i,x,y)}dp.needsUpdate=true;
 
   const _r0=performance.now();renderer.render(scene,camera);if(gfx.debug)gfx.debug.frame(performance.now()-_r0);
-  if(!loaded){loaded=true;$('loading').classList.add('done')}
+  if(!loaded){loaded=true;loading.complete('frame')}
 
   /* fps + adaptive quality for school tablets */
   frames++;fpsT+=dt;

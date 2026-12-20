@@ -6,7 +6,9 @@ let physics={name:'none',move(dx,dz){return [clamp(player.x+dx,-W/2+CHAR_R,W/2-C
 function withTimeout(p,ms){return Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),ms))])}
 async function initJolt(){
   const mod=await withTimeout(import('jolt-physics/wasm-compat'),20000);
+  loading.progress('physics',.5);
   const J=await withTimeout(mod.default(),20000);
+  loading.progress('physics',.8);
   /* two layers: 0 = static world, 1 = moving (the player) */
   const st=new J.JoltSettings();
   const pair=new J.ObjectLayerPairFilterTable(2);pair.EnableCollision(0,1);pair.EnableCollision(1,1);
@@ -43,5 +45,7 @@ async function initJolt(){
 }
 const physChip=$('physChip');
 physChip.textContent='الفيزياء: تحميل Jolt…';
+loading.stage('physics');loading.item('محرك الفيزياء Jolt (WebAssembly)');loading.progress('physics',.1);
 initJolt().then(p=>{physics=p;physChip.textContent='الفيزياء: Jolt'})
-  .catch(()=>{physChip.textContent='الفيزياء: تعذر تحميل Jolt'});
+  .catch(e=>{physChip.textContent='الفيزياء: تعذر تحميل Jolt';loading.warn('تعذّر تحميل محرك الفيزياء، سيعمل اللعب بتصادم مبسّط.');console.warn(e)})
+  .finally(()=>loading.complete('physics'));

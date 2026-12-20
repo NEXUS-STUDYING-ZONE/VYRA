@@ -4,10 +4,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>VYRA Arena</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&family=Marcellus&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="src/css/style.css">
+<!-- Fonts are non-blocking: a stylesheet that hangs (school / filtered networks) must never delay the game. -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&family=Marcellus&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="./src/css/style.css">
 
 <div id="app" dir="rtl">
   <canvas id="c" tabindex="0" aria-label="مشهد ثلاثي الأبعاد لساحة VYRA"></canvas>
@@ -31,7 +30,63 @@
   <input type="file" id="glbIn" accept=".glb,.gltf" hidden>
   <div id="vig"></div>
   <div id="grain"></div>
-  <div id="loading">VYRA</div>
+  <div id="loading" role="status" aria-live="polite">
+    <div class="ld-box">
+      <b class="ld-logo">VYRA</b>
+      <div class="ld-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="ldBar"></i></div>
+      <div class="ld-row"><span id="ldStage">بدء التشغيل…</span><span id="ldPct">0%</span></div>
+      <div id="ldItem" class="ld-sub"></div>
+      <div id="ldNet" class="ld-sub"></div>
+      <div id="ldWarn" class="ld-warn" hidden></div>
+      <div id="ldErr" hidden>
+        <p id="ldMsg"></p>
+        <button id="ldRetry" class="btn" type="button">إعادة المحاولة</button>
+        <details><summary>تفاصيل تقنية</summary><pre id="ldLog"></pre></details>
+      </div>
+      <noscript><p>يتطلب هذا الموقع تفعيل JavaScript.</p></noscript>
+    </div>
+  </div>
 </div>
 
-<script type="module" src="/src/entry.js"></script>
+
+<script>
+/* Loading controller. Deliberately a plain inline script: it must work even when the game bundle fails to download or to link
+   (e.g. the site is served unbuilt), which is exactly when the player needs an explanation instead of a blank screen. */
+(function(){
+  var $=function(i){return document.getElementById(i)},T0=performance.now(),log=[];
+  var W={caps:5,renderer:15,code:15,character:35,physics:20,frame:10},ESSENTIAL=['caps','renderer','code','frame'];
+  var F={},state={booted:false,failed:false,essentialAt:0,lastProgress:T0,stage:'',stageLabel:''};
+  function t(){return((performance.now()-T0)/1000).toFixed(1)+'s'}
+  function pct(){var s=0,w=0,k;for(k in W){w+=W[k];s+=W[k]*(F[k]||0)}return Math.round(100*s/w)}
+  function render(){var p=pct();$('ldBar').style.width=p+'%';$('ldPct').textContent=p+'%';$('ldBar').parentNode.setAttribute('aria-valuenow',p)}
+  function net(){var c=navigator.connection,s=navigator.onLine===false?'غير متصل بالإنترنت':'متصل';if(c&&c.effectiveType)s+=' · '+c.effectiveType;$('ldNet').textContent='الاتصال: '+s}
+  function allDone(){for(var k in W)if((F[k]||0)<1)return false;return true}
+  function essentialDone(){return ESSENTIAL.every(function(k){return(F[k]||0)>=1})}
+  var L=window.__vyraLoad={
+    log:function(m){log.push(t()+'  '+m);if(log.length>80)log.shift();var p=$('ldLog');if(p)p.textContent=log.join('\n')},
+    stage:function(id,label){state.stage=id;state.stageLabel=label;$('ldStage').textContent=label;state.lastProgress=performance.now();L.log('مرحلة: '+label)},
+    item:function(x){$('ldItem').textContent=x||'';if(x)L.log(x)},
+    progress:function(id,f){f=Math.max(0,Math.min(1,f));if(f>(F[id]||0)){F[id]=f;state.lastProgress=performance.now();render()}},
+    complete:function(id){L.progress(id,1);if(!state.essentialAt&&essentialDone())state.essentialAt=performance.now();if(allDone())L.done()},
+    warn:function(m){var e=$('ldWarn');e.hidden=false;e.textContent=(e.textContent?e.textContent+'\n':'')+m;L.log('تحذير: '+m)},
+    fail:function(m,detail){if(state.booted||state.failed)return;state.failed=true;L.log('فشل: '+m+(detail?' | '+detail:''));$('ldMsg').textContent=m;$('ldErr').hidden=false;$('ldRetry').onclick=function(){location.reload()};document.querySelector('#ldErr details').open=true;$('ldStage').textContent='تعذّر التشغيل';document.querySelector('.ld-bar').classList.add('err')},
+    done:function(){if(state.booted||state.failed)return;state.booted=true;render();$('ldBar').style.width='100%';$('ldStage').textContent='جاهز';$('loading').classList.add('done');L.log('اكتمل التحميل')},
+    booted:function(){return state.booted}
+  };
+  $('ldRetry').onclick=function(){location.reload()};
+  net();addEventListener('online',net);addEventListener('offline',net);
+  /* anything that breaks before the game is running becomes a visible error */
+  addEventListener('error',function(e){var tg=e.target;
+    if(tg&&tg!==window&&(tg.tagName==='SCRIPT'||tg.tagName==='LINK')){var u=tg.src||tg.href||'';if(tg.tagName==='LINK'){L.log('تعذّر تحميل مورد: '+u);return}   /* stylesheets / modulepreload hints are never fatal on their own */
+      L.fail('تعذّر تحميل ملف من اللعبة. تحقق من الاتصال ثم أعد المحاولة.',u);return}
+    L.log('خطأ: '+(e.message||e));if(!state.booted)L.fail('حدث خطأ أثناء تشغيل اللعبة. إن كان الموقع منشورًا دون بناء (npm run build) فلن تعمل الملفات المصدرية مباشرة.',e.message)},true);
+  addEventListener('unhandledrejection',function(e){var r=e.reason;L.log('وعد مرفوض: '+(r&&r.message||r));if(!state.booted&&!state.failed)L.warn('خطأ غير متوقع (غير قاتل): '+String(r&&r.message||r))});
+  /* watchdog: never sit silently */
+  setInterval(function(){if(state.booted||state.failed)return;var now=performance.now(),idle=(now-state.lastProgress)/1000;net();
+    if(idle>15)$('ldItem').textContent='التحميل أبطأ من المعتاد… ('+(state.stageLabel||'')+')';
+    if(state.essentialAt&&now-state.essentialAt>45000){for(var k in W)if((F[k]||0)<1){L.warn('تجاوز '+k+' المهلة، سيتم المتابعة بدونه.');F[k]=1}render();L.done();return}
+    if(!state.essentialAt&&now-T0>90000)L.fail('انتهت مهلة التحميل ('+(state.stageLabel||'؟')+'). تحقق من الاتصال ثم أعد المحاولة.')},1000);
+  L.log('بدء الصفحة · '+navigator.userAgent);
+})();
+</script>
+<script type="module" src="./src/entry.js"></script>

@@ -87,15 +87,28 @@ function adoptGLTF(gltf){
   return {root:wrap,update:tick||function(){}};
 }
 const glbBtn=$('glb');
+async function fetchWithProgress(url,ms,onProgress){
+  const ctl=new AbortController();let timer;const arm=()=>{clearTimeout(timer);timer=setTimeout(()=>ctl.abort(),ms)};arm();   /* idle timeout */
+  try{
+    const r=await fetch(url,{signal:ctl.signal});if(!r.ok)throw new Error('HTTP '+r.status+' '+url);
+    const total=+r.headers.get('content-length')||0,rd=r.body.getReader(),parts=[];let got=0;
+    for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;arm();onProgress(total?Math.min(.95,got/total):Math.min(.9,got/12e6))}
+    const all=new Uint8Array(got);let o=0;for(const p of parts){all.set(p,o);o+=p.length}
+    return all;
+  }finally{clearTimeout(timer)}
+}
 async function loadDefaultCharacter(){
-  for(const url of ['assets/character.json']){
-    try{
-      const r=await fetch(url);if(!r.ok)continue;
-      const bin=atob((await r.json()).data),u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
-      await new Promise((res,rej)=>new GLTFLoader().parse(u8.buffer,'',g=>{setCharacter(adoptGLTF(g));res()},rej));
-      return;
-    }catch(_){/* try the next one, finally keep the procedural character */}
-  }
+  loading.stage('character');loading.item('الشخصية: assets/character.json');
+  try{
+    const bytes=await fetchWithProgress('assets/character.json',30000,f=>loading.progress('character',f*.8));
+    loading.item('الشخصية: فك الترميز');
+    const bin=atob(JSON.parse(new TextDecoder().decode(bytes)).data),u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
+    loading.progress('character',.9);
+    await new Promise((res,rej)=>new GLTFLoader().parse(u8.buffer,'',g=>{setCharacter(adoptGLTF(g));res()},rej));
+  }catch(e){
+    console.warn('default character failed',e);
+    loading.warn('تعذّر تحميل الشخصية الأصلية، تم استخدام شخصية بديلة.');   /* the procedural character stays: not fatal */
+  }finally{loading.complete('character')}
 }
 glbBtn.onclick=()=>$('glbIn').click();
 $('glbIn').onchange=async e=>{

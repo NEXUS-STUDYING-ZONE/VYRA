@@ -1,9 +1,11 @@
 import * as THREE from 'three/webgpu';
 import { gfx } from './state.js';
+import { loading, withTimeout } from '../loader/loading.js';
 import { detectCapabilities } from './capabilities.js';
 import { PROFILES, TIERS, effectivePixelRatio } from './quality.js';
 
 const WEBGPU_AUTO = true;
+const INIT_TIMEOUT_MS = 12000;   // a hung WebGPU init must fall through to WebGL2, never block the loading screen
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 /** Order in which backends are tried. WebGPU is only attempted when an adapter was actually found. */
@@ -40,7 +42,7 @@ async function build(backend, canvas, tier) {
   const opts = { canvas, antialias: true, powerPreference: 'high-performance' };
   {
     const r = new THREE.WebGPURenderer({ ...opts, forceWebGL: backend === 'webgl2' });
-    await r.init();
+    try { await withTimeout(r.init(), INIT_TIMEOUT_MS, `تهيئة ${backend}`); } catch (e) { try { r.dispose(); } catch (_) {} throw e; }
     const isGPU = !!r.backend?.isWebGPUBackend;
     if (backend === 'webgpu' && !isGPU) { r.dispose(); throw new Error('WebGPU backend not available'); }
     return configure(r, tier);
@@ -53,9 +55,13 @@ async function createFirstWorking(caps, tier) {
     try {
       if (!first) canvas = freshCanvas(canvas);
       first = false;
+      loading.item(backend === 'webgpu' ? 'تهيئة WebGPU…' : 'تهيئة WebGL2…');
       const renderer = await build(backend, canvas, tier);
       return { renderer, backend, canvas };
-    } catch (e) { lastErr = e; console.warn(`[gfx] backend "${backend}" failed:`, e); }
+    } catch (e) {
+      lastErr = e; console.warn(`[gfx] backend "${backend}" failed:`, e);
+      loading.warn(`تعذّر ${backend === 'webgpu' ? 'WebGPU' : 'WebGL2'}: ${e?.message || e}`);
+    }
   }
   throw lastErr || new Error('No usable graphics backend (WebGPU / WebGL2 unavailable)');
 }
@@ -102,8 +108,12 @@ function watch(renderer, caps) {
 
 /* ---------- public entry ---------- */
 export async function initGraphics() {
+  loading.stage('caps'); loading.item('البحث عن بطاقة الرسوم…');
   const caps = await detectCapabilities();
+  loading.complete('caps');
+  loading.stage('renderer'); loading.progress('renderer', .1);
   const { renderer, backend } = await createFirstWorking(caps, caps.tier);
+  loading.item(`المحرك: ${backend === 'webgpu' ? 'WebGPU' : 'WebGL2'}`); loading.complete('renderer');
   Object.assign(gfx, { renderer, backend, caps, tier: caps.tier, profile: PROFILES[caps.tier] });
   watch(renderer, caps);
 
