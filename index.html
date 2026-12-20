@@ -7,29 +7,31 @@
 <!-- Fonts are non-blocking: a stylesheet that hangs (school / filtered networks) must never delay the game. -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&family=Marcellus&display=swap" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="./src/css/style.css">
+<link rel="stylesheet" href="./src/css/icons.css">
 
 <div id="app" dir="rtl">
   <a class="skip" href="#c">تخطَّ إلى المشهد</a>
   <canvas id="c" tabindex="0" aria-label="مشهد ثلاثي الأبعاد لساحة VYRA"></canvas>
   <header class="top">
     <div class="brand"><b>VYRA</b></div>
-    <button class="ibtn menu-btn" id="menuBtn" type="button" aria-label="القائمة" aria-expanded="false" aria-controls="menu" data-tip="القائمة" data-kbd="M"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></svg></button>
+    <button class="ibtn menu-btn ic i-menu" id="menuBtn" type="button" aria-label="فتح القائمة" aria-expanded="false" aria-controls="menu" data-tip="فتح القائمة" data-kbd="M"></button>
   </header>
   <div id="menu" class="menu" role="group" aria-label="القائمة" hidden>
     <div class="menu-stats"><span id="physChip" class="chip">الفيزياء: تحميل…</span><span id="fpsChip" class="chip">— إطار/ث</span></div>
-    <button class="mitem" id="glb" type="button">استبدال بـ GLB</button>
-    <button class="mitem" id="editor" type="button" onclick="location.href='editor/index.html'">تعديل الشخصية</button>
-    <button class="mitem" id="studio" type="button">الاستوديو</button>
-    <button class="mitem" id="fs" type="button">ملء الشاشة</button>
+    <button class="mitem ic i-model" id="glb" type="button">استبدال بـ GLB</button>
+    <button class="mitem ic i-character" id="editor" type="button" onclick="location.href='editor/index.html'">تعديل الشخصية</button>
+    <button class="mitem ic i-studio" id="studio" type="button">فتح الاستوديو</button>
+    <button class="mitem ic i-fullscreen" id="fs" type="button">ملء الشاشة</button>
     <aside class="info" aria-label="مقاييس المشهد"><b>المقاييس</b><br>الساحة: 96 × 64 م · الجدران: 16 م<br>الشخصية: 1.8 م · صندوق: 1.4 م · برميل: 1.1 م</aside>
+    <a class="credit" href="https://game-icons.net" target="_blank" rel="noopener">الأيقونات: game-icons.net · CC BY 3.0</a>
   </div>
   <div id="joy" class="hud" role="application" aria-label="عصا الحركة"><div id="knob"></div></div>
   <div class="cam hud" role="group" aria-label="الكاميرا">
-    <button class="ibtn" id="reset" type="button" aria-label="إعادة الكاميرا" data-tip="إعادة الكاميرا" data-kbd="C"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></button>
+    <button class="ibtn ic i-camera" id="reset" type="button" aria-label="إعادة الكاميرا" data-tip="إعادة الكاميرا" data-kbd="C"></button>
   </div>
   <div class="act hud">
-    <button class="abtn run" id="run" type="button" aria-pressed="false" aria-label="ركض" data-tip="ركض (تبديل)" data-kbd="Shift"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 4l-2 5 4 3-2 8M9 9l-4 1M15 12l4 1"/><circle cx="14" cy="4" r="1.2"/></svg></button>
-    <button class="abtn jump" id="jump" type="button" aria-label="قفز" data-tip="قفز" data-kbd="Space"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg><span>قفز</span></button>
+    <button class="abtn run ic i-run" id="run" type="button" aria-pressed="false" aria-label="ركض" data-tip="ركض (تبديل)" data-kbd="Shift"></button>
+    <button class="abtn jump ic i-jump" id="jump" type="button" aria-label="قفز" data-tip="قفز" data-kbd="Space"><span>قفز</span></button>
   </div>
   <input type="file" id="glbIn" accept=".glb,.gltf" hidden>
   <div id="vig"></div>
