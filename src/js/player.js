@@ -11,7 +11,7 @@ function setCharacter(c){
 setCharacter({root:new THREE.Group(),update(){}});   /* empty until the GLB loads */
 
 const cam={yaw:player.yaw+Math.PI,pitch:.6,dist:9.5,pos:new THREE.Vector3(),look:new THREE.Vector3()};
-function resetCamera(){cam.yaw=player.yaw+Math.PI;cam.pitch=.6;cam.dist=9.5}
+function resetCamera(){cam.yaw=player.yaw+Math.PI;cam.pitch=.6;cam.dist=9.5;if(cam.pan)cam.pan.set(0,0,0)}
 function camTarget(out){return out.set(player.x,1.25,player.z)}
 (function(){const t=camTarget(new THREE.Vector3());cam.look.copy(t);
   cam.pos.set(t.x+Math.sin(cam.yaw)*Math.cos(cam.pitch)*cam.dist,t.y+Math.sin(cam.pitch)*cam.dist,t.z+Math.cos(cam.yaw)*Math.cos(cam.pitch)*cam.dist)})();
@@ -29,17 +29,28 @@ joyEl.addEventListener('pointermove',e=>{if(e.pointerId===joyId)joyMove(e)});
 const joyEnd=e=>{if(e.pointerId===joyId){joyId=null;joy.x=joy.y=0;knob.style.transform=''}};
 joyEl.addEventListener('pointerup',joyEnd);joyEl.addEventListener('pointercancel',joyEnd);
 
-let dragId=null,lx=0,ly=0;
+/* camera: 1 finger / left mouse = orbit, 2 fingers = pinch zoom + pan, right/middle mouse = pan, wheel = zoom */
+cam.pan=new THREE.Vector3();
+const ptrs=new Map();let pinchD=0,pinchX=0,pinchY=0;
 /* listeners live on #app and filter on the canvas, because the canvas element is replaced after a GPU context loss */
 const onCanvas=(t,f,o)=>document.getElementById('app').addEventListener(t,e=>{if(e.target.id==='c')f(e)},o);
-onCanvas('pointerdown',e=>{dragId=e.pointerId;lx=e.clientX;ly=e.clientY;e.target.setPointerCapture(e.pointerId)});
-onCanvas('pointermove',e=>{if(e.pointerId!==dragId)return;cam.yaw-=(e.clientX-lx)*.006;cam.pitch=clamp(cam.pitch+(e.clientY-ly)*.004,.25,1.2);lx=e.clientX;ly=e.clientY});
-['pointerup','pointercancel'].forEach(n=>onCanvas(n,e=>{if(e.pointerId===dragId)dragId=null}));
-onCanvas('wheel',e=>{cam.dist=clamp(cam.dist+e.deltaY*.01,6,18);e.preventDefault()},{passive:false});
+const ZMIN=2.5,ZMAX=30,PAN_R=30;
+function panBy(dx,dy){const k=cam.dist*.0016,sy=Math.sin(cam.yaw),cy=Math.cos(cam.yaw);
+  /* drag right -> world moves right (target moves left); drag down -> target moves away from the camera */
+  cam.pan.x+=(-dx*cy-dy*sy)*k;cam.pan.z+=(dx*sy-dy*cy)*k;
+  const l=Math.hypot(cam.pan.x,cam.pan.z);if(l>PAN_R){cam.pan.x*=PAN_R/l;cam.pan.z*=PAN_R/l}}
+function mid(){const v=[...ptrs.values()];return[(v[0].x+v[1].x)/2,(v[0].y+v[1].y)/2,Math.hypot(v[0].x-v[1].x,v[0].y-v[1].y)]}
+onCanvas('pointerdown',e=>{e.target.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY,b:e.button});
+  if(ptrs.size===2){const m=mid();pinchX=m[0];pinchY=m[1];pinchD=m[2]}});
+onCanvas('pointermove',e=>{const q=ptrs.get(e.pointerId);if(!q)return;const dx=e.clientX-q.x,dy=e.clientY-q.y;q.x=e.clientX;q.y=e.clientY;
+  if(ptrs.size>=2){const m=mid();if(pinchD>0)cam.dist=clamp(cam.dist*pinchD/m[2],ZMIN,ZMAX);panBy(m[0]-pinchX,m[1]-pinchY);pinchX=m[0];pinchY=m[1];pinchD=m[2]}
+  else if(q.b===1||q.b===2){panBy(dx,dy)}
+  else{cam.yaw-=dx*.006;cam.pitch=clamp(cam.pitch+dy*.004,.02,1.5)}});
+['pointerup','pointercancel'].forEach(n=>onCanvas(n,e=>{ptrs.delete(e.pointerId);if(ptrs.size===1){const q=[...ptrs.values()][0];q.b=0}}));
+onCanvas('contextmenu',e=>e.preventDefault());
+onCanvas('wheel',e=>{cam.dist=clamp(cam.dist*Math.exp(e.deltaY*.0012),ZMIN,ZMAX);e.preventDefault()},{passive:false});
 
 const $=id=>document.getElementById(id);
-$('zin').onclick=()=>cam.dist=clamp(cam.dist-2,6,18);
-$('zout').onclick=()=>cam.dist=clamp(cam.dist+2,6,18);
 $('reset').onclick=resetCamera;
 $('jump').addEventListener('pointerdown',e=>{motion.jumpReq=true;e.preventDefault()});
 $('run').onclick=function(){runOn=!runOn;this.setAttribute('aria-pressed',runOn)};

@@ -52,9 +52,9 @@ function frame(){
   character&&character.update(dt,player.speed,elapsed);
 
   /* third-person camera */
-  camTarget(tgt);
+  camTarget(tgt);tgt.add(cam.pan);
   const sN=Math.min(1,player.speed/6);                 /* aim above the character (lower-third framing) plus look-ahead */
-  look.set(player.x+Math.sin(player.yaw)*1.4*sN,2.5,player.z+Math.cos(player.yaw)*1.4*sN);
+  look.set(player.x+Math.sin(player.yaw)*1.4*sN+cam.pan.x,2.5,player.z+Math.cos(player.yaw)*1.4*sN+cam.pan.z);
   cam.look.lerp(look,1-Math.exp(-4*dt));
   const cp=Math.cos(cam.pitch);
   tmp.set(tgt.x+Math.sin(cam.yaw)*cp*cam.dist,tgt.y+Math.sin(cam.pitch)*cam.dist,tgt.z+Math.cos(cam.yaw)*cp*cam.dist);

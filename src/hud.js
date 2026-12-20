@@ -27,6 +27,7 @@ window.addEventListener('keydown', e => {
     else if (e.code === 'KeyC') $('reset').click();
     else if (e.code === 'KeyF') $('fs').click();
   }
-  if (e.code === 'Equal' || e.code === 'NumpadAdd') $('zin').click();
-  if (e.code === 'Minus' || e.code === 'NumpadSubtract') $('zout').click();
+  const zoom = d => $('c').dispatchEvent(new WheelEvent('wheel', { deltaY: d, bubbles: true, cancelable: true }));
+  if (e.code === 'Equal' || e.code === 'NumpadAdd') zoom(-150);
+  if (e.code === 'Minus' || e.code === 'NumpadSubtract') zoom(150);
 });
