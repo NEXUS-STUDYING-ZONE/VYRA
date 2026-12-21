@@ -38,11 +38,13 @@ export class ProjectManager {
     s.selection = [];
     for (const c of old) { s.root.remove(c); disposeTree(c, null); }
     s.root.animations = [];
+    s.fx.reset();
     objs.forEach(o => { o.name = s.uniqueName(o.name, o); s.root.add(o); });
     s.env = DEFAULT_ENV(); s.settings = DEFAULT_SETTINGS();
     s.project = { id: null, name: 'Untitled', dirty: false, savedAt: 0 };
     s.root.updateMatrixWorld(true);
     ['selectionChanged', 'sceneReset', 'sceneChanged', 'historyChanged', 'projectChanged', 'envChanged'].forEach(e => s.emit(e));
+    s.fx.emit('fxChanged', 'all'); s.fx.emit('fxSelect', 'all');
     s.report('info', `New project: ${tpl.label}`);
   }
 

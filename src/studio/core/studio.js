@@ -7,6 +7,7 @@ import {
   snapLocal, applyLocal, disposeTree,
 } from './commands.js';
 import { createPrimitive } from '../objects/primitives.js';
+import { FxLibrary } from '../fx/library.js';
 import { createLight, createCamera, createEmpty, createCollection, createGroup } from '../objects/sceneObjects.js';
 
 export const FORMAT = 'vyra-studio';
@@ -30,6 +31,7 @@ export class Studio extends Emitter {
     this.mode = 'object';                         // object (edit mode arrives with Phase 3)
     this.project = { id: null, name: 'Untitled', dirty: false, savedAt: 0 };
     this.log = [];
+    this.fx = new FxLibrary(this);                // VFX / SFX / Skill documents (saved in the project under `fx`)
   }
 
   /* ---------- tool + settings ---------- */
@@ -253,7 +255,7 @@ export class Studio extends Emitter {
       format: FORMAT, version: VERSION,
       name: this.project.name, savedAt: Date.now(),
       env: { ...this.env }, settings: JSON.parse(JSON.stringify(this.settings)),
-      scene: this.root.toJSON(), animations,
+      scene: this.root.toJSON(), animations, fx: this.fx.toJSON(),
     };
   }
 
@@ -278,6 +280,8 @@ export class Studio extends Emitter {
     this.settings = { ...DEFAULT_SETTINGS(), ...(data.settings || {}), snap: { ...DEFAULT_SETTINGS().snap, ...(data.settings?.snap || {}) } };
     this.project = { id: meta.id ?? null, name: meta.name ?? data.name ?? 'Untitled', dirty: !!meta.dirty, savedAt: meta.savedAt ?? data.savedAt ?? 0 };
     this.root.updateMatrixWorld(true);
+    const skipped = this.fx.load(data.fx);
+    if (skipped.length) this.report('warn', `Skipped ${skipped.length} invalid FX document(s): ${skipped[0]}`);
     this.emit('selectionChanged'); this.emit('sceneReset'); this.emit('sceneChanged'); this.emit('historyChanged'); this.emit('projectChanged'); this.emit('envChanged');
   }
 }

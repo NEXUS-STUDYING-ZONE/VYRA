@@ -85,3 +85,26 @@ test('seeking does not replay earlier clips; muted tracks are silent; shake fade
   assert.ok(Math.hypot(...shakeAt(s, 0.71)) > Math.hypot(...shakeAt(s, 0.99))); assert.deepEqual(shakeAt(s, 0.1), [0, 0]);
   assert.equal(defaultSkill().tracks.length, 3);
 });
+
+import { FxLibrary } from '../src/studio/fx/library.js';
+import { History } from '../src/studio/core/history.js';
+const mkStudio = () => { const s = { dirty: 0, markDirty() { this.dirty++; }, emit() {} }; s.history = new History(s); s.history._changed = () => {}; s.fx = new FxLibrary(s); return s; };
+test('FxLibrary: add / edit (merged) / undo / redo / delete / duplicate', () => {
+  const s = mkStudio(), L = s.fx, fx = L.add('effect', FX_PRESETS.Fire());
+  assert.equal(L.effects.length, 1); assert.equal(L.current('effect').id, fx.id);
+  for (let i = 1; i <= 5; i++) L.edit('effect', fx.id, 'Rate', d => { d.emitters[0].rate = 100 + i; });      // one drag = one step
+  assert.equal(L.get('effect', fx.id).emitters[0].rate, 105); assert.equal(s.history.undos.length, 2);
+  s.history.undo(); assert.equal(L.get('effect', fx.id).emitters[0].rate, 60);
+  s.history.redo(); assert.equal(L.get('effect', fx.id).emitters[0].rate, 105);
+  const cp = L.duplicate('effect', fx.id); assert.equal(L.effects.length, 2); assert.notEqual(cp.emitters[0].id, fx.emitters[0].id);
+  L.remove('effect', cp.id); assert.equal(L.effects.length, 1); s.history.undo(); assert.equal(L.effects.length, 2);
+  assert.ok(s.dirty > 0);
+});
+test('FxLibrary: round trip through JSON; invalid docs are skipped, not fatal', () => {
+  const s = mkStudio(); s.fx.add('effect', FX_PRESETS['Magic Burst']()); s.fx.add('sound', SFX_PRESETS['Heal Chime']()); s.fx.add('skill', SKILL_PRESETS.Fireball());
+  const j = JSON.parse(JSON.stringify(s.fx.toJSON())); j.effects.push({ format: 'vyra-fx', name: 'broken', duration: -1, emitters: [] });
+  const t = mkStudio(), skipped = t.fx.load(j);
+  assert.equal(skipped.length, 1); assert.equal(t.fx.effects.length, 1); assert.equal(t.fx.sounds.length, 1); assert.equal(t.fx.skills.length, 1);
+  assert.equal(t.fx.current('effect').name, 'Magic Burst');
+  assert.throws(() => t.fx.add('skill', { format: 'x' }));
+});
