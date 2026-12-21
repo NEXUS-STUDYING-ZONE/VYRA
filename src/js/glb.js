@@ -3,6 +3,9 @@
 /* Full-body locomotion for the VYRA rig (pelvis, spine_01-03, neck, Head, clavicle, upperarm, lowerarm, hand, thigh, calf, foot).
    Everything is expressed in character space, so bone roll does not matter. Layers: idle weight shift + breathing + fidgets,
    gait synced to ground speed (no foot sliding), upper-body counter rotation, head stabilisation, and crouch / jump / landing. */
+let swordP=null;
+function swordAsset(){return swordP||(swordP=fetch('assets/sword.glb').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>parseGLB(b)).then(g=>{
+  g.scene.traverse(o=>{if(o.isMesh){o.castShadow=true;o.material=enhanceCharacterMaterial(o.material)}});return g.scene}).catch(()=>null))}
 function ueRig(model,wrap,k,opt){opt=opt||{};
   const ALIAS={pelvis:'spine',spine_01:'spine001',spine_02:'spine002',spine_03:'spine003',neck_01:'spine004',Head:'spine006'};
   for(const [a,b] of [['clavicle','shoulder'],['upperarm','upper_arm'],['lowerarm','forearm'],['hand','hand'],['thigh','thigh'],['calf','shin'],['foot','foot'],['ball','toe']])
@@ -37,12 +40,7 @@ function ueRig(model,wrap,k,opt){opt=opt||{};
           dark=new THREE.MeshStandardNodeMaterial({color:0x2a2220,metalness:.2,roughness:.7}),
           brass=new THREE.MeshStandardNodeMaterial({color:0x9a7b3a,metalness:.8,roughness:.4}),
           wood=new THREE.MeshStandardNodeMaterial({color:0x4a3322,metalness:0,roughness:.8});
-    const sword=new THREE.Group(),m=(g,mat,y)=>{const o=new THREE.Mesh(g,mat);o.castShadow=true;if(y!=null)o.position.y=y;sword.add(o);return o};
-    m(new THREE.CylinderGeometry(.018,.018,.2,8),dark,0);                 /* grip, centred on the fist */
-    m(new THREE.SphereGeometry(.03,10,8),brass,-.11);                      /* pommel */
-    m(new THREE.BoxGeometry(.26,.035,.05),brass,.11);                      /* cross-guard */
-    const bl=m(new THREE.BoxGeometry(.065,.85,.014),steel,.55);bl.name='blade';
-    m(new THREE.ConeGeometry(.0325,.1,4),steel,1.02).scale.set(1,1,.22);   /* point */
+    const sword=new THREE.Group();swordAsset().then(o=>{if(o)sword.add(o.clone(true))});   /* modelled in tools/make-sword.mjs with the Studio mesh core */
     const shield=new THREE.Group();
     const face=new THREE.Mesh(new THREE.CylinderGeometry(.3,.3,.035,28),wood);face.rotation.x=Math.PI/2;
     const rim=new THREE.Mesh(new THREE.TorusGeometry(.3,.02,8,28),steel);
@@ -103,8 +101,8 @@ function ueRig(model,wrap,k,opt){opt=opt||{};
     pose(cvR,[[Y,-sR*s*.05*g*w],[Z,sR*(br*.012*iw+(fe?Math.sin(fu*Math.PI*6)*fe*.07:0))]]);
     /* guard: shield arm up in front of the chest, sword arm low and forward; attack: wind-up, strike, recover; flask: left hand to the mouth */
     const gl=gw,gr=gw,fl=fp;
-    const ZL=lerp(lerp(aZ,.42,gl),.7,fl),XL=lerp(lerp(aXL,-1.45+(atkOn?.3:0),gl),-1.15,fl),EL=lerp(lerp(eL,1.55,gl),2.35,fl);
-    const ZR=atkOn?kf(lerp(aZ,.5,gr),.45,.22):lerp(aZ,.5,gr),XR=atkOn?kf(lerp(aXR,-.85,gr),-2.5-.5*hv,-.5+.2*hv):lerp(aXR,-.85,gr);
+    const ZL=lerp(lerp(aZ,1.0,gl),.7,fl),XL=lerp(lerp(aXL,-1.0+(atkOn?.3:0),gl),-1.15,fl),EL=lerp(lerp(eL,1.9,gl),2.35,fl);
+    const ZR=atkOn?kf(lerp(aZ,1.0,gr),.45,.22):lerp(aZ,1.0,gr),XR=atkOn?kf(lerp(aXR,-.7,gr),-2.5-.5*hv,-.5+.2*hv):lerp(aXR,-.7,gr);
     const ER=atkOn?kf(lerp(eR,1.1,gr),1.5,.12):lerp(eR,1.1,gr);
     pose(uaL,[[Z,-sL*(ZL+.02*br*iw)],[X,XL]]);pose(uaR,[[Z,-sR*(ZR+.02*br*iw)],[X,XR]]);
     pose(laL,[[X,-EL]]);pose(laR,[[X,-ER]]);
