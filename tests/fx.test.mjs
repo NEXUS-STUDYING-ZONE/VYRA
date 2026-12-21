@@ -42,3 +42,46 @@ test('gravity pulls down, world space spawns at origin', () => {
   const y0 = s.pos[1]; assert.ok(Math.abs(s.pos[0] - 5) < 0.1); for (let i = 0; i < 30; i++) s.step(1 / 60, 0.1 + i / 60, [5, 2, 0]);
   assert.ok(s.pos[1] < y0);
 });
+
+import { SFX_PRESETS, renderSfx, encodeWav, validateSfx, defaultSfx } from '../src/studio/fx/sfx.js';
+test('every SFX preset validates, renders finite non-silent audio under 0 dBFS', () => {
+  for (const [k, f] of Object.entries(SFX_PRESETS)) {
+    const d = f(); assert.deepEqual(validateSfx(d), [], k);
+    const pcm = renderSfx(d, 22050); let peak = 0;
+    for (const x of pcm) { assert.ok(Number.isFinite(x), k); peak = Math.max(peak, Math.abs(x)); }
+    assert.ok(peak > 0.05 && peak <= 1, `${k} peak ${peak}`);
+  }
+});
+test('SFX render is deterministic and WAV header is valid', () => {
+  const d = SFX_PRESETS['Sword Hit'](), a = renderSfx(d, 8000), b = renderSfx(d, 8000);
+  assert.deepEqual(Array.from(a.slice(0, 200)), Array.from(b.slice(0, 200)));
+  const wav = encodeWav(a, 8000), dv = new DataView(wav.buffer);
+  assert.equal(String.fromCharCode(...wav.slice(0, 4)), 'RIFF'); assert.equal(dv.getUint32(24, true), 8000); assert.equal(wav.length, 44 + a.length * 2);
+  assert.ok(validateSfx(defaultSfx({ layers: [] })).length);
+});
+test('pitch sweep goes down: zero-crossing rate falls over a descending tone', () => {
+  const d = defaultSfx({ duration: 0.5, layers: [{ ...defaultSfx().layers[0], freq: [2000, 200], length: 0.5, env: { a: 0, d: 0, s: 1, r: 0.01 } }] });
+  const p = renderSfx(d, 16000), zc = (s, e) => { let c = 0; for (let i = s + 1; i < e; i++) if ((p[i - 1] < 0) !== (p[i] < 0)) c++; return c; };
+  assert.ok(zc(0, 2000) > zc(5000, 7000));
+});
+
+import { SKILL_PRESETS, SkillPlayer, validateSkill, shakeAt, defaultSkill } from '../src/studio/fx/skill.js';
+test('skill preset validates and a bad clip is caught', () => {
+  const s = SKILL_PRESETS.Fireball(); assert.deepEqual(validateSkill(s), []);
+  s.tracks[1].clips[0].ref = ''; s.tracks[2].clips[0].t = 5;
+  const e = validateSkill(s); assert.ok(e.some(x => /no reference/.test(x)) && e.some(x => /ends after/.test(x)));
+});
+test('SkillPlayer fires every clip exactly once in order, ends them, finishes', () => {
+  const s = SKILL_PRESETS.Fireball(), log = [], p = new SkillPlayer(s, { onStart: ({ clip }) => log.push('s:' + clip.ref), onEnd: ({ clip }) => log.push('e:' + clip.ref), onFinish: () => log.push('done') });
+  p.play(); for (let i = 0; i < 120; i++) p.update(1 / 60);
+  const total = s.tracks.reduce((n, t) => n + t.clips.length, 0);
+  assert.equal(log.filter(x => x.startsWith('s:')).length, total); assert.equal(log.at(-1), 'done');
+  assert.ok(log.indexOf('s:Cast') < log.indexOf('s:spawn_projectile')); assert.ok(log.indexOf('s:Fire') < log.indexOf('e:Fire'));
+});
+test('seeking does not replay earlier clips; muted tracks are silent; shake fades out', () => {
+  const s = SKILL_PRESETS.Fireball(), log = [], p = new SkillPlayer(s, { onStart: ({ clip }) => log.push(clip.ref) });
+  p.seek(1.0); p.play(); p.update(1 / 60); assert.ok(!log.includes('Cast') && !log.includes('Magic Burst'));
+  s.tracks[1].mute = true; p.seek(0); p.update(0.5); assert.ok(!log.includes('Fire'));
+  assert.ok(Math.hypot(...shakeAt(s, 0.71)) > Math.hypot(...shakeAt(s, 0.99))); assert.deepEqual(shakeAt(s, 0.1), [0, 0]);
+  assert.equal(defaultSkill().tracks.length, 3);
+});
