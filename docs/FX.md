@@ -23,7 +23,7 @@ node tools/fx-cli.mjs validate fire.json
 node tools/fx-cli.mjs sim fire.json 3                       # peak particles etc.
 node tools/fx-cli.mjs wav "Sword Hit" hit.wav
 node tools/fx-cli.mjs project saved-studio-project.json     # validates the fx inside a project
-npm test                                                    # fx.test.mjs: 20 tests
+npm test                                                    # fx.test.mjs: 15 tests (43 with the mesh tests)
 ```
 
 ## Verified (Chromium headless, WebGL2 fallback, swiftshader)
