@@ -10,6 +10,10 @@ const {dot:vDot,smoothstep:vSmooth,positionLocal:vPosL,normalize:vNorm,mix:vMix,
                    dark brown leather / cloth -> rough.
    Original textures and the model are untouched. */
 function enhanceCharacterMaterial(src){
+  if(!src.map){                                             /* texture-less models (flat colour / vertex colour): keep their own colour */
+    const f=new THREE.MeshStandardNodeMaterial();
+    f.color.copy(src.color);f.vertexColors=!!src.vertexColors;f.roughness=Math.min(.9,src.roughness??.8);f.metalness=src.metalness??0;
+    f.side=src.side;f.name=src.name;return f}
   const m=new THREE.MeshStandardNodeMaterial();
   m.map=src.map;m.normalMap=src.normalMap;m.normalScale=new THREE.Vector2(1.25,1.25);
   m.side=src.side;m.transparent=src.transparent;m.alphaTest=src.alphaTest;m.name=src.name;

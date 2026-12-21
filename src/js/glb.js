@@ -3,7 +3,7 @@
 /* Full-body locomotion for the VYRA rig (pelvis, spine_01-03, neck, Head, clavicle, upperarm, lowerarm, hand, thigh, calf, foot).
    Everything is expressed in character space, so bone roll does not matter. Layers: idle weight shift + breathing + fidgets,
    gait synced to ground speed (no foot sliding), upper-body counter rotation, head stabilisation, and crouch / jump / landing. */
-function ueRig(model,wrap,k){
+function ueRig(model,wrap,k,opt){opt=opt||{};
   const ALIAS={pelvis:'spine',spine_01:'spine001',spine_02:'spine002',spine_03:'spine003',neck_01:'spine004',Head:'spine006'};
   for(const [a,b] of [['clavicle','shoulder'],['upperarm','upper_arm'],['lowerarm','forearm'],['hand','hand'],['thigh','thigh'],['calf','shin'],['foot','foot'],['ball','toe']])
     {ALIAS[a+'_l']=b.replace('.','')+'L';ALIAS[a+'_r']=b.replace('.','')+'R'}
@@ -28,7 +28,36 @@ function ueRig(model,wrap,k){
   /* arm adduction depends on the rest pose: T-pose rigs need ~73deg, rigs that already hang need none (otherwise the arms cross the body) */
   let ARM=1.28;{const u=new THREE.Vector3(),v=new THREE.Vector3();uaL.getWorldPosition(u);laL.getWorldPosition(v);v.sub(u);
     const th=Math.acos(clamp(-v.y/v.length(),-1,1));ARM=clamp((th-.3)*1.28/(Math.PI/2-.3),0,1.28)}
-  let phase=0;
+  /* sword (right hand) and shield (left forearm): built from primitives, oriented from the pose the rig is in on the first frame
+     (arms hanging): the blade points forward and up in character space, the shield face points away from the body. */
+  const cq=new THREE.Quaternion(),cw2=new THREE.Quaternion();
+  function charQ(b){b.updateWorldMatrix(true,false);b.getWorldQuaternion(cq);wrap.getWorldQuaternion(cw2);return cq.premultiply(cw2.invert()).clone()}
+  function attachProps(){
+    const steel=new THREE.MeshStandardNodeMaterial({color:0xb9bec4,metalness:.9,roughness:.3}),
+          dark=new THREE.MeshStandardNodeMaterial({color:0x2a2220,metalness:.2,roughness:.7}),
+          brass=new THREE.MeshStandardNodeMaterial({color:0x9a7b3a,metalness:.8,roughness:.4}),
+          wood=new THREE.MeshStandardNodeMaterial({color:0x4a3322,metalness:0,roughness:.8});
+    const sword=new THREE.Group(),m=(g,mat,y)=>{const o=new THREE.Mesh(g,mat);o.castShadow=true;if(y!=null)o.position.y=y;sword.add(o);return o};
+    m(new THREE.CylinderGeometry(.018,.018,.2,8),dark,0);                 /* grip, centred on the fist */
+    m(new THREE.SphereGeometry(.03,10,8),brass,-.11);                      /* pommel */
+    m(new THREE.BoxGeometry(.26,.035,.05),brass,.11);                      /* cross-guard */
+    const bl=m(new THREE.BoxGeometry(.065,.85,.014),steel,.55);bl.name='blade';
+    m(new THREE.ConeGeometry(.0325,.1,4),steel,1.02).scale.set(1,1,.22);   /* point */
+    const shield=new THREE.Group();
+    const face=new THREE.Mesh(new THREE.CylinderGeometry(.3,.3,.035,28),wood);face.rotation.x=Math.PI/2;
+    const rim=new THREE.Mesh(new THREE.TorusGeometry(.3,.02,8,28),steel);
+    const boss=new THREE.Mesh(new THREE.SphereGeometry(.07,12,8),steel);boss.position.z=.03;boss.scale.z=.6;
+    shield.add(face,rim,boss);shield.traverse(o=>{if(o.isMesh)o.castShadow=true});
+    const inv=1/k;
+    /* sword */
+    {const hq=charQ(hdR),bladeL=new THREE.Vector3(0,.35,1).normalize().applyQuaternion(hq.clone().invert());
+     const g=new THREE.Group();g.scale.setScalar(inv);g.quaternion.setFromUnitVectors(Y,bladeL);g.add(sword);hdR.add(g)}
+    /* shield: face normal (+Z of the shield) outward, centred slightly forward of the forearm */
+    {const fq=charQ(laL),n=new THREE.Vector3(sL,0,.25).normalize().applyQuaternion(fq.clone().invert());
+     const g=new THREE.Group();g.scale.setScalar(inv);g.quaternion.setFromUnitVectors(Z,n);g.add(shield);
+     const len=new THREE.Vector3();hdL.getWorldPosition(len);laL.worldToLocal(len);g.position.copy(len.multiplyScalar(.45));laL.add(g)}
+  }
+  let phase=0,gW=0,propsReady=false;
   return function(dt,speed,t){
     const g=c01(speed/6),w=sst(c01(speed/1.1)),iw=1-w;
     /* gait: phase advances with ground speed over the stride length */
@@ -51,10 +80,20 @@ function ueRig(model,wrap,k){
     pose(s3,[[Y,s*ty*.5*w+look*.18],[X,mx(tilt*.3+br*.014*iw,.1,-.07)]]);
     pose(neck,[[Y,look*.3],[X,mx(-tilt*.25,-.08,.0)]]);
     pose(head,[[Y,-.45*ty*s*w+look*.55+Math.sin(t*.5)*.07*iw],[X,mx(-tilt*.55+Math.sin(t*.7)*.02*iw,-.12,-.08)]]);
+    /* combat layers: weights are smoothed so keys (guard) and timers (attack, flask) blend in and out */
+    const stt=(typeof stats!=='undefined')?stats:null;
+    gW+=(((stt&&stt.guard&&!stt.dead)?1:0)-gW)*Math.min(1,dt*10);
+    const atkOn=stt&&stt.atkT>0&&stt.atkDur,ap=atkOn?c01(1-stt.atkT/stt.atkDur):-1,hv=atkOn&&stt.atkHeavy?1:0;
+    const wnd=atkOn?sst(c01(ap/(.3+.06*hv))):0,hit=atkOn?sst(c01((ap-(.3+.06*hv))/.18)):0,rec=atkOn?sst(c01((ap-.56)/.44)):0;
+    const kf=(r,W,S)=>lerp(lerp(lerp(r,W,wnd),S,hit),r,rec);
+    const atkW=atkOn?(1-rec):0,gw=gW*(1-atkW);
+    const fp=(stt&&stt.flaskT>0)?Math.sin(Math.PI*c01(1-stt.flaskT/.9)):0;
+    const dg=(stt&&stt.dodgeT>0)?c01(1-stt.dodgeT/stt.DODGE_TIME):-1;
     /* legs */
     const unL=Math.max(0,shf)*iw,unR=Math.max(0,-shf)*iw,Bk=lerp(.5,1.4,g);
-    const tL=mx(lerp(-.03-unL*.05,-s*Ah-.06*g,w),-.8,-1.0+.55*fall),tR=mx(lerp(-.03-unR*.05,s*Ah-.06*g,w),-.8,-.4+.15*fall);
-    const cL=mx(lerp(.05+unL*.14,.08+Bk*Math.max(0,c),w),1.45,1.4-.5*fall),cR=mx(lerp(.05+unR*.14,.08+Bk*Math.max(0,-c),w),1.45,.8-.3*fall);
+    const lg=gw*.3+atkW*(.12+.1*hv)+(dg>=0?.9:0);
+    const tL=mx(lerp(-.03-unL*.05,-s*Ah-.06*g,w),-.8,-1.0+.55*fall)-lg,tR=mx(lerp(-.03-unR*.05,s*Ah-.06*g,w),-.8,-.4+.15*fall)-lg*(dg>=0?1:.4)-atkW*(.1+.12*hv);
+    const cL=mx(lerp(.05+unL*.14,.08+Bk*Math.max(0,c),w),1.45,1.4-.5*fall)+lg*1.6,cR=mx(lerp(.05+unR*.14,.08+Bk*Math.max(0,-c),w),1.45,.8-.3*fall)+lg*1.6*(dg>=0?1:.5)+atkW*(.2+.2*hv);
     pose(thL,[[X,tL]]);pose(thR,[[X,tR]]);pose(caL,[[X,cL]]);pose(caR,[[X,cR]]);
     pose(ftL,[[X,-(tL+cL)*.8+(1-aT)*.1*g*Math.max(0,-c)]]);pose(ftR,[[X,-(tR+cR)*.8+(1-aT)*.1*g*Math.max(0,c)]]);
     /* arms */
@@ -62,20 +101,42 @@ function ueRig(model,wrap,k){
     const eL=mx(lerp(.18+br*.01,.22+.45*g+.35*g*Math.max(0,-s),w),.3,.7),eR=mx(lerp(.18-br*.01,.22+.45*g+.35*g*Math.max(0,s),w),.3,.7);
     pose(cvL,[[Y,sL*s*.05*g*w],[Z,sL*(br*.012*iw+(fe?Math.sin(fu*Math.PI*6)*fe*.07:0))]]);
     pose(cvR,[[Y,-sR*s*.05*g*w],[Z,sR*(br*.012*iw+(fe?Math.sin(fu*Math.PI*6)*fe*.07:0))]]);
-    pose(uaL,[[Z,-sL*(aZ+.02*br*iw)],[X,aXL]]);pose(uaR,[[Z,-sR*(aZ+.02*br*iw)],[X,aXR]]);
-    pose(laL,[[X,-eL]]);pose(laR,[[X,-eR]]);
-    pose(hdL,[[X,-.14-.18*g]]);pose(hdR,[[X,-.14-.18*g]]);
+    /* guard: shield arm up in front of the chest, sword arm low and forward; attack: wind-up, strike, recover; flask: left hand to the mouth */
+    const gl=gw,gr=gw,fl=fp;
+    const ZL=lerp(lerp(aZ,.42,gl),.7,fl),XL=lerp(lerp(aXL,-1.45+(atkOn?.3:0),gl),-1.15,fl),EL=lerp(lerp(eL,1.55,gl),2.35,fl);
+    const ZR=atkOn?kf(lerp(aZ,.5,gr),.45,.22):lerp(aZ,.5,gr),XR=atkOn?kf(lerp(aXR,-.85,gr),-2.5-.5*hv,-.5+.2*hv):lerp(aXR,-.85,gr);
+    const ER=atkOn?kf(lerp(eR,1.1,gr),1.5,.12):lerp(eR,1.1,gr);
+    pose(uaL,[[Z,-sL*(ZL+.02*br*iw)],[X,XL]]);pose(uaR,[[Z,-sR*(ZR+.02*br*iw)],[X,XR]]);
+    pose(laL,[[X,-EL]]);pose(laR,[[X,-ER]]);
+    pose(hdL,[[X,-.14-.18*g]]);pose(hdR,[[X,-.14-.18*g+(atkOn?kf(0,.35,-.3):0)]]);
+    if(atkOn){   /* torso: twist back, then whip through; lean and lunge into the strike */
+      const tw1=kf(0,-.55,.6)*(1+.3*hv),lean=kf(0,-.12,.22+.2*hv);
+      pose(pelvis,[[Y,pYaw+tw1*.35],[Z,pRoll],[X,mx(tilt*.2,.18,.02)+lean*.3]]);
+      pose(s1,[[Y,s*ty*.4*w+tw1*.3],[Z,-pRoll*.5],[X,mx(tilt*.25,.12,-.02)+lean*.3]]);
+      pose(s2,[[Y,s*ty*.55*w+tw1*.35],[X,mx(tilt*.3,.14,-.05)+lean*.3]]);
+      pose(s3,[[Y,s*ty*.5*w+tw1*.3],[X,mx(tilt*.3+br*.014*iw,.1,-.07)+lean*.3]]);
+      shift(pelvis,up.set(0,-.05*atkW-.03*hv*atkW,kf(0,-.04,.16+.12*hv)));
+    }
+    if(fp>0)pose(head,[[Y,0],[X,-.35*fp]]);
+    if(gw>0&&!atkOn)shift(pelvis,up.set(0,-.07*gw,.03*gw));
+    if(dg>=0){   /* dodge roll: curl up, the whole body pitches in adoptGLTF's roll group */
+      const cu=Math.sin(Math.PI*dg);
+      pose(s1,[[X,.5*cu]]);pose(s2,[[X,.4*cu]]);pose(s3,[[X,.3*cu]]);pose(head,[[X,.4*cu]]);
+      pose(uaL,[[Z,-sL*.5],[X,-1.2*cu]]);pose(uaR,[[Z,-sR*.5],[X,-1.2*cu]]);pose(laL,[[X,-1.9*cu]]);pose(laR,[[X,-1.9*cu]]);
+    }
+    if(opt.roll)opt.roll.rotation.x=dg>=0?sst(dg)*Math.PI*2:0;
+    if(opt.props&&!propsReady){propsReady=true;attachProps()}
   };
 }
-function adoptGLTF(gltf){
+function adoptGLTF(gltf,opts){opts=opts||{};
   {const ic=gltf.scene.getObjectByName('Icosphere');if(ic)ic.parent.remove(ic)}   /* helper mesh exported with the model */
   const m=gltf.scene,box=new THREE.Box3().setFromObject(m),k=CHAR_H/(box.max.y-box.min.y);
-  const wrap=new THREE.Group();wrap.add(m);m.scale.multiplyScalar(k);m.position.y=-box.min.y*k;
+  const wrap=new THREE.Group(),rollG=new THREE.Group();wrap.add(rollG);rollG.add(m);m.scale.multiplyScalar(k);rollG.position.y=.9;m.position.y=-box.min.y*k-.9;   /* rollG pitches the body for the dodge roll */
   m.traverse(o=>{if(o.isMesh){o.castShadow=true;o.frustumCulled=false;
     if(o.material)o.material=enhanceCharacterMaterial(o.material);   /* see visual.js */
     if(/Hair|Eyes|Eyebrows/.test(o.name)&&o.material){o.material.polygonOffset=true;o.material.polygonOffsetFactor=-2;o.material.polygonOffsetUnits=-2}}});
   let tick=null;
-  const loco=ueRig(m,wrap,k);
+  const loco=ueRig(m,wrap,k,{roll:rollG,props:!!opts.props});
   if(gltf.animations&&gltf.animations.length){
     const mx=new THREE.AnimationMixer(m),acts={};
     gltf.animations.forEach(a=>{const n=a.name.toLowerCase();if(/idle|stand|breath/.test(n))acts.idle=mx.clipAction(a);else if(/walk|run/.test(n)&&!acts.walk)acts.walk=mx.clipAction(a)});
@@ -97,24 +158,48 @@ async function fetchWithProgress(url,ms,onProgress){
     return all;
   }finally{clearTimeout(timer)}
 }
-async function loadDefaultCharacter(){
-  loading.stage('character');loading.item('الشخصية: assets/character.json');
-  try{
-    const bytes=await fetchWithProgress('assets/character.json',30000,f=>loading.progress('character',f*.8));
-    loading.item('الشخصية: فك الترميز');
-    const bin=atob(JSON.parse(new TextDecoder().decode(bytes)).data),u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
-    loading.progress('character',.9);
-    await new Promise((res,rej)=>new GLTFLoader().parse(u8.buffer,'',g=>{setCharacter(adoptGLTF(g));res()},rej));
-  }catch(e){
-    console.warn('default character failed',e);
-    loading.warn('تعذّر تحميل الشخصية الأصلية، تم استخدام شخصية بديلة.');   /* the procedural character stays: not fatal */
-  }finally{loading.complete('character')}
+const CHARS={
+  hero:{label:'البطل',url:'assets/hero.glb',packed:false},
+  classic:{label:'الكلاسيكي',url:'assets/character.json',packed:true}
+};
+const charCache={};let charId='hero';
+try{const v=localStorage.getItem('vyra.char');if(CHARS[v])charId=v}catch(_){}
+function parseGLB(buf){return new Promise((res,rej)=>new GLTFLoader().parse(buf,'',res,rej))}
+async function loadCharacter(id,onProgress){
+  if(charCache[id])return charCache[id];
+  const d=CHARS[id],bytes=await fetchWithProgress(d.url,30000,f=>onProgress&&onProgress(f*.8));
+  let buf=bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength);
+  if(d.packed){
+    const bin=atob(JSON.parse(new TextDecoder().decode(bytes)).data),u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);buf=u8.buffer}
+  onProgress&&onProgress(.9);
+  return charCache[id]=adoptGLTF(await parseGLB(buf),{props:id==='hero'});
 }
+async function loadDefaultCharacter(){
+  loading.stage('character');loading.item('الشخصية: '+CHARS[charId].url);
+  try{setCharacter(await loadCharacter(charId,f=>loading.progress('character',f)))}
+  catch(e){
+    console.warn('default character failed',e);
+    if(charId!=='classic'){try{charId='classic';setCharacter(await loadCharacter('classic'))}catch(e2){console.warn(e2)}}
+    loading.warn('تعذّر تحميل الشخصية الأصلية، تم استخدام شخصية بديلة.');
+  }finally{loading.complete('character');refreshCharBtn()}
+}
+const charBtn=$('charSwitch');let switching=false;
+function refreshCharBtn(){if(charBtn)charBtn.querySelector('.lbl').textContent='الشخصية: '+CHARS[charId].label}
+async function switchCharacter(){
+  if(switching)return;switching=true;
+  const next=charId==='hero'?'classic':'hero';
+  if(charBtn)charBtn.querySelector('.lbl').textContent='جارٍ التحميل…';
+  try{setCharacter(await loadCharacter(next));charId=next;try{localStorage.setItem('vyra.char',next)}catch(_){}}
+  catch(e){console.warn('character switch failed',e)}
+  switching=false;refreshCharBtn();
+}
+if(charBtn)charBtn.onclick=switchCharacter;
+addEventListener('keydown',e=>{if(e.code==='KeyV'&&!e.repeat&&!e.ctrlKey&&!e.metaKey)switchCharacter()});
 glbBtn.onclick=()=>$('glbIn').click();
 $('glbIn').onchange=async e=>{
   const f=e.target.files[0];if(!f)return;glbBtn.textContent='جارٍ التحميل…';
   try{const buf=await f.arrayBuffer();
-    new GLTFLoader().parse(buf,'',g=>{setCharacter(adoptGLTF(g));glbBtn.textContent='استبدال بـ GLB'},()=>{glbBtn.textContent='ملف غير صالح'})}
+    new GLTFLoader().parse(buf,'',g=>{setCharacter(adoptGLTF(g,{props:true}));glbBtn.textContent='استبدال بـ GLB'},()=>{glbBtn.textContent='ملف غير صالح'})}
   catch(_){glbBtn.textContent='تعذر التحميل'}
   e.target.value='';
 };
