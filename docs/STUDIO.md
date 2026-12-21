@@ -18,7 +18,7 @@ Boot, add primitives/light/camera, undo/redo, duplicate, group, save + reload, G
 
 ## NOT tested / not built
 Skinned-character import round trip, real touch input, gizmo drag history merge, autosave recovery flow, WebGPU backend.
-Not built: mesh edit mode, sculpting, UV editor, modifiers, material texture UI, workspaces other than Layout.
+Not built: mesh edit mode UI, sculpting, UV editor, modifiers, material texture UI. Workspaces: Layout, VFX, SFX, Skill (see `docs/FX.md`).
 
 ## Mesh editing core (`src/studio/mesh/`) — headless, tested (`npm test`, 28 tests)
 `EditMesh` (n-gon polygon mesh, stable ids, per-corner UVs, sharp edges, custom normals) · `fromGeometry`/`toGeometry` (weld + quad merge, ear-clip triangulation, angle-based smooth normals, material groups) · `validate` (closed/manifold/winding/Euler).
