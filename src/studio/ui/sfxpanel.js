@@ -1,0 +1,90 @@
+/* SFX workspace UI: waveform + transport (main area), sound library + master (right), layer cards (dock). */
+import { h, icon, clear } from './dom.js';
+import { num, range2, select, text, section, btn } from './fxui.js';
+import { openMenu } from './menu.js';
+import { toast } from './dialogs.js';
+import { SFX_PRESETS, defaultSfx, defaultLayer, WAVES, NOISES, FILTERS, renderSfx } from '../fx/sfx.js';
+import { playSfx, sfxWav } from '../fx/runtime.js';
+
+export class SfxPanel {
+  constructor(studio, main, right, dock) {
+    this.s = studio; this.lib = studio.fx; this.main = main; this.right = right; this.dock = dock; this.self = false; this.src = null; this.t0 = 0; this.raf = 0;
+    this.lib.on('fxChanged', k => { if (k !== 'sound' && k !== 'all') return; if (this.self) { this.drawWave(); return; } if (this.active) this.render(); });
+    this.lib.on('fxSelect', k => { if ((k === 'sound' || k === 'all') && this.active) this.render(); });
+  }
+  get snd() { return this.lib.current('sound'); }
+  edit(label, fn, rebuild = false) { const f = this.snd; if (!f) return; this.self = !rebuild; try { this.lib.edit('sound', f.id, label, fn); } finally { this.self = false; } if (rebuild) this.render(); }
+  editL(i, label, fn, rebuild) { this.edit(label, d => { if (d.layers[i]) fn(d.layers[i], d); }, rebuild); }
+  show(on) { this.active = on; if (on) this.render(); else this.stop(); }
+
+  render() { this.renderMain(); this.renderRight(); this.renderDock(); }
+  renderMain() {
+    const m = this.main; clear(m); const f = this.snd;
+    this.canvas = h('canvas', { class: 'wave', 'aria-label': 'Waveform' });
+    this.timeEl = h('span', { class: 'dim mono' });
+    const bar = h('div', { class: 'sfx-bar' },
+      h('button', { class: 'btn sm primary', type: 'button', disabled: !f, onclick: () => this.play() }, icon('chevron', 14), ' Play'), btn('Stop', () => this.stop()),
+      h('button', { class: 'btn sm', type: 'button', disabled: !f, onclick: () => this.exportWav() }, icon('export', 14), ' Export WAV'), h('span', { class: 'grow' }), this.timeEl);
+    m.append(bar, f ? this.canvas : h('div', { class: 'note big', text: 'No sound yet. Press + in the Sounds panel and pick a preset (Sword Hit, Fireball Cast, Heal Chime…).' }));
+    if (f) { new ResizeObserver(() => this.drawWave()).observe(this.canvas); requestAnimationFrame(() => this.drawWave()); }
+  }
+  drawWave(head = -1) {
+    const c = this.canvas, f = this.snd; if (!c || !f || !c.isConnected) return;
+    const r = c.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1), W = Math.max(50, r.width), H = Math.max(50, r.height);
+    if (c.width !== Math.round(W * dpr) || c.height !== Math.round(H * dpr)) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); }
+    const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = '#101216'; g.fillRect(0, 0, W, H);
+    const sr = 11025, pcm = renderSfx(f, sr), n = pcm.length, mid = H / 2;
+    g.strokeStyle = '#2a2f37'; g.beginPath(); g.moveTo(0, mid); g.lineTo(W, mid); g.stroke();
+    for (let t = 0; t <= f.duration + 1e-6; t += f.duration > 4 ? 1 : f.duration > 1 ? 0.25 : 0.05) { const x = t / f.duration * W; g.strokeStyle = '#1d2128'; g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); }
+    g.fillStyle = '#4cc9a6';
+    for (let x = 0; x < W; x++) { const a = Math.floor(x / W * n), b = Math.max(a + 1, Math.floor((x + 1) / W * n)); let lo = 0, hi = 0; for (let i = a; i < b && i < n; i++) { if (pcm[i] < lo) lo = pcm[i]; if (pcm[i] > hi) hi = pcm[i]; } g.fillRect(x, mid - hi * mid * 0.95, 1, Math.max(1, (hi - lo) * mid * 0.95)); }
+    g.fillStyle = '#ffffff99'; g.font = '11px system-ui'; g.fillText(`${f.duration.toFixed(2)} s`, W - 52, 14);
+    if (head >= 0) { g.fillStyle = '#ffa83c'; g.fillRect(head / f.duration * W, 0, 2, H); }
+  }
+  play() {
+    const f = this.snd; if (!f) return; this.stop();
+    try { this.src = playSfx(f); } catch (e) { toast('Audio could not start: ' + e.message, 'error'); return; }
+    this.t0 = performance.now(); const tick = () => { const t = (performance.now() - this.t0) / 1000; if (t > f.duration || !this.src) { this.drawWave(); this.timeEl.textContent = ''; return; } this.drawWave(t); this.timeEl.textContent = t.toFixed(2) + ' s'; this.raf = requestAnimationFrame(tick); }; tick();
+  }
+  stop() { try { this.src?.stop(); } catch (_) {} this.src = null; cancelAnimationFrame(this.raf); this.drawWave(); }
+  exportWav() {
+    const f = this.snd; if (!f) return; const wav = sfxWav(f), a = h('a', { href: URL.createObjectURL(new Blob([wav], { type: 'audio/wav' })), download: `${f.name.replace(/[^\w\- ]+/g, '').trim() || 'sound'}.wav` });
+    document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast(`Exported ${a.download} (${(wav.length / 1024).toFixed(0)} KB)`, 'ok');
+  }
+
+  renderRight() {
+    const r = this.right; clear(r); const f = this.snd, lib = this.lib;
+    const presets = () => [{ label: 'Empty sound', run: () => lib.add('sound', defaultSfx()) }, { sep: true }, ...Object.keys(SFX_PRESETS).map(k => ({ label: k, run: () => lib.add('sound', SFX_PRESETS[k]()) }))];
+    const ib = (ic, t, run, dis) => h('button', { class: 'icon-btn', type: 'button', title: t, 'aria-label': t, disabled: dis, onclick: run }, icon(ic, 16));
+    r.append(h('section', { class: 'panel' }, h('header', {}, h('b', { text: 'Sounds' }), h('span', { class: 'grow' }), ib('plus', 'New sound from preset', e => openMenu(presets(), e.currentTarget)), ib('copy', 'Duplicate sound', () => lib.duplicate('sound', f.id), !f), ib('trash', 'Delete sound', () => lib.remove('sound', f.id), !f)),
+      h('div', { class: 'fx-list' }, lib.sounds.length ? lib.sounds.map(s => h('button', { class: 'fx-item' + (s.id === f?.id ? ' on' : ''), type: 'button', onclick: () => lib.select('sound', s.id) }, icon('light', 15), h('span', { class: 'nm', text: s.name }), h('span', { class: 'dim', text: s.duration.toFixed(1) + 's' }))) : h('div', { class: 'note', text: 'No sounds yet.' }))));
+    if (!f) return;
+    r.append(h('section', { class: 'panel scroll' }, h('header', {}, h('b', { text: 'Master' })), h('div', { class: 'body pad' },
+      text('Name', () => this.snd.name, v => this.edit('Rename sound', d => { d.name = v; }, true)),
+      num('Duration', () => this.snd.duration, v => this.edit('Sound duration', d => { d.duration = v; }), { min: 0.05, max: 30, step: 0.05, unit: 's' }),
+      num('Volume', () => this.snd.volume, v => this.edit('Sound volume', d => { d.volume = v; }), { min: 0, max: 1, step: 0.01 }),
+      section('Echo', [num('Time', () => this.snd.echo.time, v => this.edit('Echo time', d => { d.echo.time = v; }), { min: 0, max: 1, step: 0.01, unit: 's' }), num('Feedback', () => this.snd.echo.feedback, v => this.edit('Echo feedback', d => { d.echo.feedback = v; }), { min: 0, max: 0.9, step: 0.01 }), num('Mix', () => this.snd.echo.mix, v => this.edit('Echo mix', d => { d.echo.mix = v; }), { min: 0, max: 1, step: 0.01 })]))));
+  }
+  renderDock() {
+    const d = this.dock; clear(d); const f = this.snd;
+    d.append(h('div', { class: 'dock-head' }, h('b', { text: 'Layers' }), btn('+ Layer', () => this.edit('Add layer', x => x.layers.push(defaultLayer({ seed: x.layers.length + 1 })), true), '', 'Add an oscillator layer'),
+      btn('+ Noise', () => this.edit('Add noise layer', x => x.layers.push(defaultLayer({ type: 'noise', seed: x.layers.length + 1 })), true), '', 'Add a noise layer'), h('span', { class: 'grow' }), h('span', { class: 'dim', text: f ? `${f.layers.length} layer${f.layers.length === 1 ? '' : 's'}` : '' })));
+    const body = h('div', { class: 'dock-body layers' }); d.append(body);
+    if (!f) { body.append(h('div', { class: 'note', text: 'Select a sound to edit its layers.' })); return; }
+    f.layers.forEach((L, i) => {
+      const N = (k, l, o, sub) => num(l, () => (sub ? this.snd.layers[i][sub][k] : this.snd.layers[i][k]), v => this.editL(i, l, x => { (sub ? x[sub] : x)[k] = v; }), o);
+      const F = (l, idx, o) => num(l, () => this.snd.layers[i].filter?.freq[idx] ?? 1000, v => this.editL(i, 'Filter ' + l, x => { if (x.filter) x.filter.freq[idx] = v; }), o);
+      const flt = L.filter;
+      body.append(h('div', { class: 'layer' }, h('div', { class: 'layer-h' }, h('b', { text: `${i + 1} · ${L.type === 'noise' ? 'Noise' : 'Osc'}` }), h('span', { class: 'grow' }),
+        h('button', { class: 'ib', type: 'button', title: 'Duplicate layer', 'aria-label': 'Duplicate layer', onclick: () => this.edit('Duplicate layer', x => x.layers.splice(i + 1, 0, JSON.parse(JSON.stringify(x.layers[i]))), true) }, icon('copy', 14)),
+        h('button', { class: 'ib', type: 'button', title: 'Delete layer', 'aria-label': 'Delete layer', disabled: f.layers.length < 2, onclick: () => this.edit('Delete layer', x => x.layers.splice(i, 1), true) }, icon('trash', 14))),
+        L.type === 'noise' ? select('Noise', () => this.snd.layers[i].noise, v => this.editL(i, 'Noise type', x => { x.noise = v; }), NOISES) : select('Wave', () => this.snd.layers[i].wave, v => this.editL(i, 'Waveform', x => { x.wave = v; }), WAVES),
+        ...(L.type === 'osc' ? [range2('Pitch Hz', () => this.snd.layers[i].freq, v => this.editL(i, 'Pitch sweep', x => { x.freq = v; }), { min: 20, max: 12000, step: 5 }), N('curve', 'Sweep', { min: 0.1, max: 6, step: 0.05 }), N('rate', 'Vib Hz', { min: 0, max: 30, step: 0.5 }, 'vibrato'), N('depth', 'Vib', { min: 0, max: 0.3, step: 0.005 }, 'vibrato')] : []),
+        N('gain', 'Gain', { min: 0, max: 1.5, step: 0.01 }), N('start', 'Start', { min: 0, max: 30, step: 0.01, unit: 's' }), N('length', 'Length', { min: 0.01, max: 30, step: 0.01, unit: 's' }), N('drive', 'Drive', { min: 0, max: 10, step: 0.1 }),
+        h('div', { class: 'grp-l', text: 'Envelope' }), N('a', 'Attack', { min: 0, max: 5, step: 0.005, unit: 's' }, 'env'), N('d', 'Decay', { min: 0, max: 5, step: 0.005, unit: 's' }, 'env'), N('s', 'Sustain', { min: 0, max: 1, step: 0.01 }, 'env'), N('r', 'Release', { min: 0, max: 5, step: 0.005, unit: 's' }, 'env'),
+        h('div', { class: 'grp-l', text: 'Filter' }),
+        select('Type', () => this.snd.layers[i].filter?.type || 'off', v => this.editL(i, 'Filter type', x => { x.filter = v === 'off' ? null : { type: v, freq: x.filter?.freq || [2000, 2000], q: x.filter?.q || 1 }; }, true), ['off', ...FILTERS]),
+        ...(flt ? [F('From Hz', 0, { min: 20, max: 20000, step: 10 }), F('To Hz', 1, { min: 20, max: 20000, step: 10 }), N('q', 'Q', { min: 0.1, max: 20, step: 0.1 }, 'filter')] : [])));
+    });
+  }
+}

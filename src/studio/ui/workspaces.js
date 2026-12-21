@@ -3,6 +3,7 @@
 import { h } from './dom.js';
 import { FxRuntime } from '../fx/runtime.js';
 import { VfxPanel } from './vfxpanel.js';
+import { SfxPanel } from './sfxpanel.js';
 
 export class Workspaces {
   constructor({ studio, viewport, root, topbar, anchor }) {
@@ -12,8 +13,8 @@ export class Workspaces {
     this.dock = h('footer', { class: 'dock fxdock' });
     this.main = h('main', { class: 'sfxmain', 'aria-label': 'Sound editor' });
     root.append(this.right, this.dock, this.main);
-    this.panels = { vfx: new VfxPanel(studio, this.rt, this.right, this.dock) };
-    this.defs = [['layout', 'Layout'], ['vfx', 'VFX']];
+    this.panels = { vfx: new VfxPanel(studio, this.rt, this.right, this.dock), sfx: new SfxPanel(studio, this.main, this.right, this.dock) };
+    this.defs = [['layout', 'Layout'], ['vfx', 'VFX'], ['sfx', 'SFX']];
     this.tabs = h('nav', { class: 'ws-tabs', role: 'tablist', 'aria-label': 'Workspaces' }, this.defs.map(([id, label]) => h('button', { class: 'ws-tab', role: 'tab', type: 'button', text: label, dataset: { ws: id }, onclick: () => this.set(id) })));
     anchor.after(this.tabs);
     this.panelBtn = h('button', { class: 'btn sm compact-only ws-panelbtn', type: 'button', text: 'Panels', onclick: () => this.right.classList.toggle('open') });
@@ -24,7 +25,8 @@ export class Workspaces {
     this.ws = id; this.root.dataset.ws = id; this.right.classList.remove('open');
     this.tabs.querySelectorAll('.ws-tab').forEach(b => { const on = b.dataset.ws === id; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); });
     this.rt.setActive(id === 'vfx');
-    if (this.panels[id]) this.panels[id].render();
+    this.panels.sfx.show(id === 'sfx');
+    if (id === 'vfx') this.panels.vfx.render();
     try { localStorage.setItem('vyra.studio.ws', id); } catch (_) {}
     setTimeout(() => this.vp.resize(), 0);
   }

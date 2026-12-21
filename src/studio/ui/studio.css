@@ -232,3 +232,7 @@ body.gizmo-drag .right, body.gizmo-drag .topbar { pointer-events: none; }
 #studio[data-ws="layout"] .ws-panelbtn { display: none !important; }
 .btn.compact-only { display: none; } .compact .btn.compact-only { display: inline-flex; }
 #studio:not([data-ws="layout"]) #studio-outbtn, #studio:not([data-ws="layout"]) .topbar .btn.compact-only:not(.ws-panelbtn) { display: none !important; }
+.sfx-bar { display: flex; align-items: center; gap: 6px; padding: 6px 8px; background: var(--p1); border-bottom: 1px solid var(--line); height: 40px; }
+.sfxmain { flex-direction: column; } #studio[data-ws="sfx"] .sfxmain { display: flex; } .wave { flex: 1; min-height: 0; width: 100%; display: block; } .note.big { padding: 40px; text-align: center; }
+.layers { display: flex; gap: 10px; align-items: flex-start; overflow-x: auto; } .layer { flex: 0 0 230px; display: flex; flex-direction: column; gap: 4px; padding: 8px; background: var(--p2); border: 1px solid var(--line); border-radius: 6px; }
+.layer-h { display: flex; align-items: center; } .btn.primary { background: var(--acc2); border-color: var(--acc); }
