@@ -25,3 +25,7 @@ Not built: mesh edit mode UI, sculpting, UV editor, modifiers, material texture 
 Operators (`ops.js`): delete/dissolve (verts, edges, faces), extrude (faces region/individual, boundary edges), inset (region/individual, depth), bevel (edges, segments, corner patches), loop cut (N cuts, slide factor), knife/bisect plane cut, bridge edge loops, merge (center/first/last/cursor), collapse edges, remove doubles, split, duplicate, flip/recalc normals, smooth/sharp, custom normals, move/rotate/scale with pivots (median/bbox/active/cursor), proportional editing (7 falloffs, connected mode).
 Selection (`selection.js`): vert/edge/face modes with conversion, invert, grow/shrink, linked, edge loop.
 **Not yet wired into the viewport** (no Edit Mode UI yet). Not built: vertex bevel, loose edges/extrude vertices, edge slide, knife with freehand screen path, undo integration (use `EditMesh.clone()` snapshots via a command).
+
+## Rig section (inspector)
+For a selected skinned mesh the inspector lists the detected humanoid roles (hips, upper-body start, head, aim chain, both legs) from `src/rig/joint-map.js`
+(names + hierarchy, bone order independent). The mapper is unit-tested in node (`node ozz-combat/tests/joint-map.test.mjs`); the inspector panel itself is syntax-checked only, not browser-tested.
