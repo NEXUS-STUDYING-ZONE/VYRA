@@ -10,6 +10,7 @@ try {
   loading.item('وحدة اللعبة (three.js · الفيزياء · المشهد)');
   await withTimeout(import('virtual:vyra-game'), 45000, 'تحميل ملفات اللعبة');   // see vite.config.js
   loading.complete('code');
+  import('./game-fx.js').catch(e=>console.warn('[fx]',e));      /* optional: Studio skills in the game */
 } catch (e) {
   console.error(e);
   const net = /dynamically imported module|Failed to fetch|مهلة/.test(e?.message || '');

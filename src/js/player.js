@@ -98,7 +98,7 @@ function tryDodge(){
   stats.st-=stats.DODGE_COST;stats.stDelay=.9;for(let i=0;i<8;i++)spawnPuff();return true}
 function attack(heavy){const cost=heavy?stats.HEAVY_COST:stats.LIGHT_COST,b=heavy?hudEl.heavy:hudEl.light;
   if(busy()||stats.st<cost){spent(b);return}
-  stats.st-=cost;stats.stDelay=.8;stats.atkT=heavy?.8:.5;slashFx(heavy);
+  stats.st-=cost;stats.stDelay=.8;stats.atkDur=heavy?.8:.5;stats.atkT=stats.atkDur;stats.atkHeavy=!!heavy;slashFx(heavy);
   window.dispatchEvent(new CustomEvent('vyra:attack',{detail:{heavy,x:player.x,z:player.z,yaw:player.yaw}}))}
 function setGuard(on){on=on&&!stats.dead;if(stats.guard===on)return;stats.guard=on;hudEl.guard.setAttribute('aria-pressed',on);hudEl.guard.classList.toggle('on',on)}
 function useFlask(){if(busy()||stats.flasks<=0||stats.hp>=stats.maxHp){spent(hudEl.flask);return}

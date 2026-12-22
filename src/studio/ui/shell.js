@@ -4,6 +4,9 @@ import { dialog, promptText, confirmDialog, toast } from './dialogs.js';
 import { Outliner } from './outliner.js';
 import { Inspector } from './inspector.js';
 import { Dock } from './dock.js';
+import { Workspaces } from './workspaces.js';
+import { StudioApi } from '../script/api.js';
+import { ScriptPanel } from '../script/panel.js';
 import { PRIMITIVES, createPrimitive } from '../objects/primitives.js';
 import { LIGHT_TYPES, TEMPLATES, createLight, createCamera } from '../objects/sceneObjects.js';
 import { importGLTF, exportGLB, verifyExport, exportWarnings, download } from '../io/gltf.js';
@@ -94,6 +97,9 @@ export class Shell {
     this.inspector = new Inspector(s, viewport, this.insEl);
     this.dock = new Dock(s, viewport, this.dockEl, { toggleDock: () => this.toggleDock(), importFiles: () => this.importFiles() });
     viewport.onContextMenu = (x, y, hit) => this.contextMenu(x, y, hit);
+    this.workspaces = new Workspaces({ studio: s, viewport, root: this.root, topbar: this.root.querySelector('.topbar'), anchor: this.menubar });
+    this.api = new StudioApi({ studio: s, shell: this });
+    this.script = new ScriptPanel({ studio: s, api: this.api, root: this.root, topbar: this.root.querySelector('.topbar') });
     this.applyCompact();
     this.updateAll();
   }

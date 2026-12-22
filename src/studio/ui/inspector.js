@@ -2,6 +2,7 @@ import * as THREE from 'three/webgpu';
 import { h, icon, clear } from './dom.js';
 import { kindOf } from '../objects/sceneObjects.js';
 import { SetColorCommand } from '../core/commands.js';
+import { mapSkeleton } from '../../rig/joint-map.js';
 
 const fmt = (v, d = 4) => (Number.isFinite(v) ? String(+v.toFixed(d)) : '0');
 const RAD = Math.PI / 180;
@@ -109,8 +110,24 @@ export class Inspector {
     this.el.append(tsec);
 
     if (o.isMesh) this.el.append(this.geometrySection(o), ...this.materialSections(o, locked));
+    if (o.isSkinnedMesh) this.el.append(this.rigSection(o));
     if (o.isLight) this.el.append(this.lightSection(o, locked));
     if (o.isCamera) this.el.append(this.cameraSection(o, locked));
+  }
+
+  /** Humanoid role detection (hips / upper body / head / aim chain / legs) by name + hierarchy; read-only. */
+  rigSection(o) {
+    const bones = o.skeleton.bones, names = bones.map(b => b.name), parents = bones.map(b => bones.indexOf(b.parent));
+    const v = new THREE.Vector3();
+    o.updateWorldMatrix(true, true);
+    const pos = i => { bones[i].getWorldPosition(v); o.worldToLocal(v); return [v.x, v.y, v.z]; };   // mesh space: +X = left when facing +Z
+    const r = mapSkeleton(names, parents, pos);
+    if (!r.ok) return this.section('Rig', h('div', { class: 'note', text: `Not recognised as a humanoid: ${r.error}` }), this.info([['Bones', bones.length]]));
+    const n = i => names[i], leg = l => (l ? `${n(l.hip)} › ${n(l.knee)} › ${n(l.ankle)}` : '—');
+    return this.section('Rig', this.info([
+      ['Bones', bones.length], ['Hips / root', n(r.hips)], ['Upper body from', n(r.upperRoot)], ['Head', n(r.head)],
+      ['Aim chain', `${r.aimChain.length} joints (${n(r.aimChain[0])} … ${n(r.aimChain[r.aimChain.length - 1])})`],
+      ['Left leg', leg(r.legs.L)], ['Right leg', leg(r.legs.R)]]));
   }
 
   geometrySection(o) {

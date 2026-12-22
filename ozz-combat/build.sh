@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Reproducible build of editor/ozz_combat.{js,wasm}.
-#   ./build.sh          production build (ENVIRONMENT=web,worker)
-#   ./build.sh --test   adds the node environment so tests/run.mjs can load the module
+# Reproducible build of public/ozz/ozz_combat.{js,wasm}.
+#   bash build.sh       production build (ENVIRONMENT=web,worker)
+#   bash build.sh --test adds the node environment so tests/run.mjs can load the module
 # Requires: Emscripten 3.1.58 (tested), CMake >= 3.30, git, curl.
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -39,7 +39,7 @@ echo "$UFBX_H_SHA256  third_party/ufbx/ufbx.h" | sha256sum -c -
 emcmake cmake -S . -B build -G "Unix Makefiles" -DCMAKE_BUILD_TYPE=Release -DOZZ_WASM_ENV="$ENVIRONMENT"
 cmake --build build --target ozz_combat -j"$(nproc)"
 
-for f in ../editor/ozz_combat.js ../editor/ozz_combat.wasm; do
+for f in ../public/ozz/ozz_combat.js ../public/ozz/ozz_combat.wasm; do
   [[ -s "$f" ]] || { echo "MISSING OUTPUT: $f"; exit 1; }
   ls -l "$f"
 done

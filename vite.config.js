@@ -32,27 +32,13 @@ function vyraGame() {
   };
 }
 
-/* ozz_combat.{js,wasm} are produced by `ozz-combat/` (Emscripten) straight into editor/. Vite cannot see them as
-   imports, so copy them next to the built editor page when they exist. */
-function copyOzzArtifacts() {
-  return {
-    name: 'copy-ozz-artifacts',
-    closeBundle() {
-      for (const f of ['ozz_combat.js', 'ozz_combat.wasm']) {
-        const src = resolve(import.meta.dirname, 'editor', f);
-        if (fs.existsSync(src)) { fs.mkdirSync('dist/editor', { recursive: true }); fs.copyFileSync(src, resolve('dist/editor', f)); }
-      }
-    },
-  };
-}
-
 export default defineConfig({
   base: './',
-  plugins: [vyraGame(), copyOzzArtifacts()],
+  plugins: [vyraGame()],
   build: {
     target: 'es2022',                    // top-level await
     chunkSizeWarningLimit: 2500,
-    rollupOptions: { input: { main: resolve(import.meta.dirname, 'index.html'), editor: resolve(import.meta.dirname, 'editor/index.html'), studio: resolve(import.meta.dirname, 'studio/index.html') } },
+    rollupOptions: { input: { main: resolve(import.meta.dirname, 'index.html'), studio: resolve(import.meta.dirname, 'studio/index.html') } },
   },
   server: { host: true },
 });

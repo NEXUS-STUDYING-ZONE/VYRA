@@ -1,0 +1,3267 @@
+{
+  "version": 1,
+  "effects": [
+    {
+      "format": "vyra-fx",
+      "version": 1,
+      "id": "fxb7c77d35b4",
+      "name": "01 · SOLARIS — Inferno Core",
+      "duration": 2.8,
+      "loop": false,
+      "emitters": [
+        {
+          "id": "em49e92217d4",
+          "name": "White-hot ignition",
+          "enabled": true,
+          "start": 0,
+          "duration": 0.35,
+          "loop": false,
+          "rate": 0,
+          "bursts": [
+            {
+              "t": 0,
+              "count": 1
+            }
+          ],
+          "maxParticles": 900,
+          "seed": 11,
+          "space": "local",
+          "shape": {
+            "type": "point",
+            "radius": 0.2,
+            "angle": 32,
+            "size": [
+              1,
+              1,
+              1
+            ]
+          },
+          "life": [
+            0.18,
+            0.22
+          ],
+          "speed": [
+            0,
+            0
+          ],
+          "size": [
+            0.95,
+            1.15
+          ],
+          "rotation": [
+            0,
+            360
+          ],
+          "spin": [
+            -90,
+            90
+          ],
+          "gravity": 0,
+          "drag": 0,
+          "turbulence": 0,
+          "stretch": 0,
+          "sizeCurve": [
+            [
+              0,
+              0.15
+            ],
+            [
+              0.16,
+              1
+            ],
+            [
+              0.72,
+              0.72
+            ],
+            [
+              1,
+              0
+            ]
+          ],
+          "alphaCurve": [
+            [
+              0,
+              0
+            ],
+            [
+              0.08,
+              1
+            ],
+            [
+              0.72,
+              0.72
+            ],
+            [
+              1,
+              0
+            ]
+          ],
+          "gradient": [
+            {
+              "t": 0,
+              "c": "#ffffff",
+              "a": 1
+            },
+            {
+              "t": 1,
+              "c": "#fff0a0",
+              "a": 1
+            }
+          ],
+          "intensity": 3.8,
+          "texture": "soft",
+          "blend": "additive"
+        },
+        {
+          "id": "em04097ff5ba",
+          "name": "Primary flame tongues",
+          "enabled": true,
+          "start": 0,
+          "duration": 1.35,
+          "loop": false,
+          "rate": 105,
+          "bursts": [],
+          "maxParticles": 1800,
+          "seed": 11,
+          "space": "local",
+          "shape": {
+            "type": "sphere",
+            "radius": 0.32,
+            "angle": 32,
+            "size": [
+              1,
+              1,
+              1
+            ]
+          },
+          "life": [
+            0.45,
+            0.9
+          ],
+          "speed": [
+            1.2,
+            3.2
+          ],
+          "size": [
+            0.18,
+            0.42
+          ],
+          "rotation": [
+            0,
+            360
+          ],
+          "spin": [
+            -90,
+            90
+          ],
+          "gravity": -1.6,
+          "drag": 0.35,
+          "turbulence": 1.45,
+          "stretch": 0,
+          "sizeCurve": [
+            [
+              0,
+              0.15
+            ],
+            [
+              0.16,
+              1
+            ],
+            [
+              0.72,
+              0.72
+            ],
+            [
+              1,
+              0
+            ]
+          ],
+          "alphaCurve": [
+            [
+              0,
+              0
+            ],
+            [
+              0.08,
+              1
+            ],
+            [
+              0.72,
+              0.72
+            ],
+            [
+              1,
+              0
+            ]
+          ],
+          "gradient": [
+            {
+              "t": 0,
+              "c": "#fff9d6",
+              "a": 1
+            },
+            {
+              "t": 0.22,
+              "c": "#ffcf3f",
+              "a": 1
+            },
+            {
+              "t": 0.58,
+              "c": "#ff5a12",
+              "a": 1
+            },
+            {
+              "t": 1,
+              "c": "#8c1608",
+              "a": 0
+            }
+          ],
+          "intensity": 2.8,
+          "texture": "soft",
+          "blend": "additive"
+        },
+        {
+          "id": "em3d838724e8",
+          "name": "Molten sparks",
+          "enabled": true,
+          "start": 0,
+          "duration": 1.7,
+          "loop": false,
+          "rate": 48,
+          "bursts": [],
+          "maxParticles": 1000,
+          "seed": 11,
+          "space": "local",
+          "shape": {
+            "type": "sphere",
+            "radius": 0.28,
+            "angle": 32,
+            "size": [
+              1,
+              1,
+              1
+            ]
+          },
+          "life": [
+            0.55,
+            1.4
+          ],
+          "speed": [
+            2.5,
+            6
+          ],
+          "size": [
+            0.018,
+            0.055
+          ],
+          "rotation": [
+            0,
+            360
+          ],
+          "spin": [
+            -90,
+            90
+          ],
+          "gravity": -3.2,
+          "drag": 0.15,
+          "turbulence": 0.65,
+          "stretch": 0.22,
+          "sizeCurve": [
+            [
+              0,
+              0.15
+            ],
+            [
+              0.16,
+              1
+            ],
+            [
+              0.72,
+              0.72
+            ],
+            [
+              1,
+              0
+            ]
+          ],
+          "alphaCurve": [
+            [
+              0,
+              0
+            ],
+            [
+              0.08,
+              1
+            ],
+            [
+              0.72,
+              0.72
+            ],
+            [
+              1,
+              0
+            ]
+          ],
+          "gradient": [
+            {
+              "t": 0,
+              "c": "#fffbd8",
+              "a": 1
+            },
+            {
+              "t": 0.35,
+              "c": "#ffb52e",
+              "a": 1
+            },
+            {
+              "t": 1,
+              "c": "#ff3a08",
+              "a": 0
+            }
+          ],
+          "intensity": 3.2,
+          "texture": "streak",
+          "blend": "additive"
+        },
+        {
+          "id": "em29bd0552b1",
+          "name": "Ash wisps",
+          "enabled": true,
+          "start": 0.12,
+          "duration": 2.2,
+          "loop": false,
+          "rate": 18,
+          "bursts": [],
+          "maxParticles": 450,
+          "seed": 11,
+          "space": "local",
+          "shape": {
+            "type": "sphere",
+            "radius": 0.22,
+            "angle": 32,
+            "size": [
+              1,
+              1,
+              1
+            ]
+          },
+          "life": [
+            1.1,
+            2.1
+          ],
+          "speed": [
+            0.35,
+            0.9
+          ],
+          "size": [
+            0.2,
+            0.42
+          ],
+          "rotation": [
+            0,
+            360
+          ],
+          "spin": [
+            -90,
+            90
+          ],
+          "gravity": -0.22,
+          "drag": 0.3,
+          "turbulence": 0.55,
+          "stretch": 0,
+          "sizeCurve": [
+            [
+              0,
+              0.15
+            ],
+            [
+              0.16,
+              1
+            ],
+            [
+              0.72,
+              0.72
+            ],
+            [
+              1,
+              0
+            ]
+          ],
+          "alphaCurve": [
+            [
+              0,
+              0
+            ],
+            [
+              0.08,
+              1
+            ],
+            [
+              0.72,
+              0.72
+            ],
+            [
+              1,
+              0
+            ]
+          ],
+          "gradient": [
+            {
+              "t": 0,
+              "c": "#51414a",
+              "a": 0
+            },
+            {
+              "t": 0.25,
+              "c": "#5c4140",
+              "a": 0.42
+            },
+            {
+              "t": 1,
+              "c": "#18151a",
+              "a": 0
+            }
+          ],
+          "intensity": 0.65,
+          "texture": "smoke",
+          "blend": "normal"
+        }
+      ]
+    },
+    {
+      "format": "vyra-fx",
+      "version": 1,
+      "id": "fxa11346d7fa",
+      "name": "02 · PYRE — Dragonfire Projectile",
+      "duration": 2.2,
+      "loop": false,
+      "emitters": [
+        {
+          "id": "em67a557ac0a",
+          "name": "Projectile flame shell",
+          "enabled": true,
+          "start": 0,
+          "duration": 1.6,
+          "loop": true,
+          "rate": 95,
+          "bursts": [],
+          "maxParticles": 1400,
+          "seed": 11,
+          "space": "local",
+          "shape": {
+            "type": "sphere",
+            "radius": 0.22,
+            "angle": 32,
+            "size": [
+              1,
+              1,
+              1
+            ]
+          },
+          "life": [
+            0.2,
+            0.42
+          ],
+          "speed": [
+            0.15,
+            0.7
+          ],
+          "size": [
+            0.16,
+            0.32
+          ],
+          "rotation": [
+            0,
+            360
+          ],
+          "spin": [
+            -90,
+            90
+          ],
+          "gravity": -0.15,
+          "drag": 0.5,
+          "turbulence": 1.25,
+          "stretch": 0,
+          "sizeCurve": [
+            [
+              0,
+              0.15
+            ],
+            [
+              0.16,
+              1
+            ],
+            [
+              0.72,
+              0.72
+            ],
+            [
+              1,
+              0
+            ]
+          ],
+          "alphaCurve": [
+            [
+              0,
+              0
+            ],
+            [
+              0.08,
+              1
+            ],
+            [
+              0.72,
+              0.72
+            ],
+            [
+              1,
+              0
+            ]
+          ],
+          "gradient": [
+            {
+              "t": 0,
+              "c": "#fff6c4",
+              "a": 1
+            },
+            {
+              "t": 0.28,
+              "c": "#ffb52d",
+              "a": 1
+            },
+            {
+              "t": 0.7,
+              "c": "#ff4b0b",
+              "a": 0.9
+            },
+            {
+              "t": 1,
+              "c": "#a51b08",
+              "a": 0
+            }
+          ],
+          "intensity": 2.6,
+          "texture": "soft",
+          "blend": "additive"
+        },
+        {
+          "id": "em5b146c76fe",
+          "name": "Spiral ember wake",
+          "enabled": true,
+          "start": 0,
+          "duration": 1.6,
+          "loop": true,
+          "rate": 38,
+          "bursts": [],
+          "maxParticles": 900,
+          "seed": 11,
+          "space": "local",
+          "shape": {
+            "type": "sphere",
+            "radius": 0.34,
+            "angle": 32,
+            "size": [
+              1,
+              1,
+              1
+            ]
+          },
+          "life": [
+            0.35,
+            0.85
+          ],
+          "speed": [
+            0.8,
+            2.4
+          ],
+          "size": [
+            0.025,
+            0.065
+          ],
+          "rotation": [
+            0,
+            360
+          ],
+          "spin": [
+            -90,
+            90
+          ],
+          "gravity": -0.4,
+          "drag": 0,
+          "turbulence": 2.1,
+          "stretch": 0.16,
+          "sizeCurve": [
+            [
+              0,
+              0.15
+            ],
+            [
+              0.16,
+              1
+            ],
+            [
+              0.72,
+              0.72
+            ],
+            [
+              1,
+              0
+            ]
+          ],
+          "alphaCurve": [
+            [
+              0,
+              0
+            ],
+            [
+              0.08,
+              1
+            ],
+            [
+              0.72,
+              0.72
+            ],
+            [
+              1,
+              0
+            ]
+          ],
+          "gradient": [
+            {
+              "t": 0,
+              "c": "#fff4b0",
+              "a": 1
+            },
+            {
+              "t": 0.4,
+              "c": "#ff8b21",
+              "a": 1
+            },
+            {
+              "t": 1,
+              "c": "#e52d0b",
+              "a": 0
+            }
+          ],
+          "intensity": 2.8,
+          "texture": "spark",
+          "blend": "additive"
+        },
+        {
+          "id": "em36b8833278",
+          "name": "Core pulse",
+          "enabled": true,
+          "start": 0,
+          "duration": 0.55,
+          "loop": false,
+          "rate": 0,
+          "bursts": [
+            {
+              "t": 0,
+              "count": 1
+            }
+          ],
+          "maxParticles": 900,
+          "seed": 11,
+          "space": "local",
+          "shape": {
+            "type": "point",
+            "radius": 0.2,
+            "angle": 32,
+            "size": [
+              1,
+              1,
+              1
+            ]
+          },
+          "life": [
+            0.4,
+            0.5
+          ],
+          "speed": [
+            0,
+            0
+          ],
+          "size": [
+            0.38,
+            0.5
+          ],
+          "rotation": [
+            0,
+            360
+          ],
+          "spin": [
+            -90,
+            90
+          ],
+          "gravity": 0,
+          "drag": 0,
+          "turbulence": 0,
+          "stretch": 0,
+          "sizeCurve": [
+            [
+              0,
+              0.15
+            ],
+            [
+              0.16,
+              1
+            ],
+            [
+              0.72,
+              0.72
+            ],
+            [
+              1,
+              0
+            ]
+          ],
+          "alphaCurve": [
+            [
+              0,
+              0
+            ],
+            [
+              0.08,
+              1
+            ],
+            [
+              0.72,
+              0.72
+            ],
+            [
+              1,
+              0
+            ]
+          ],
+          "gradient": [
+            {
+              "t": 0,
+              "c": "#ffffff",
+              "a": 1
+            },
+            {
+              "t": 0.4,
+              "c": "#fff0a8",
+              "a": 1
+            },
+            {
+              "t": 1,
+              "c": "#ff9b25",
+              "a": 0
+            }
+          ],
+          "intensity": 3.5,
+          "texture": "soft",
+          "blend": "additive"
+        }
+      ]
+    },
+    {
+      "format": "vyra-fx",
+      "version": 1,
+      "id": "fx2b9ff533e4",
+      "name": "03 · CATACLYSM — Impact Detonation",
+      "duration": 2.6,
+      "loop": false,
+      "emitters": [
+        {
+          "id": "em31aa061bae",
+          "name": "Radial shock ring",
+          "enabled": true,
+          "start": 0,
+          "duration": 0.48,
+          "loop": false,
+          "rate": 0,
+          "bursts": [
+            {
+              "t": 0,
+              "count": 1
+            }
+          ],
+          "maxParticles": 900,
+          "seed": 11,
+          "space": "local",
+          "shape": {
+            "type": "point",
+            "radius": 0.2,
+            "angle": 32,
+            "size": [
+              1,
+              1,
+              1
+            ]
+          },
+          "life": [
+            0.42,
+            0.48
+          ],
+          "speed": [
+            0,
+            0
+          ],
+          "size": [
+            2.8,
+            3.5
+          ],
+          "rotation": [
+            0,
+            0
+          ],
+          "spin": [
+            0,
+            0
+          ],
+          "gravity": 0,
+          "drag": 0,
+          "turbulence": 0,
+          "stretch": 0,
+          "sizeCurve": [
+            [
+              0,
+              0.08
+            ],
+            [
+              0.18,
+              0.62
+            ],
+            [
+              1,
+              1.25
+            ]
+          ],
+          "alphaCurve": [
+            [
+              0,
+              0
+            ],
+            [
+              0.08,
+              1
+            ],
+            [
+              0.72,
+              0.72
+            ],
+            [
+              1,
+              0
+            ]
+          ],
+          "gradient": [
+            {
+              "t": 0,
+              "c": "#fffbdc",
+              "a": 1
+            },
+            {
+              "t": 0.25,
+              "c": "#ffcb62",
+              "a": 0.95
+            },
+            {
+              "t": 1,
+              "c": "#f04a12",
+              "a": 0
+            }
+          ],
+          "intensity": 2.4,
+          "texture": "ring",
+          "blend": "additive"
+        },
+        {
+          "id": "em1107aacd92",
+          "name": "Blast shards",
+          "enabled": true,
+          "start": 0,
+          "duration": 0.95,
+          "loop": false,
+          "rate": 0,
+          "bursts": [
+            {
+              "t": 0,
+              "count": 170
+            }
+          ],
+          "maxParticles": 1800,
+          "seed": 11,
+          "space": "local",
+          "shape": {
+            "type": "sphere",
+            "radius": 0.12,
+            "angle": 32,
+            "size": [
+              1,
+              1,
+              1
+            ]
+          },
+          "life": [
+            0.35,
+            0.95
+          ],
+          "speed": [
+            4,
+            12
+          ],
+          "size": [
+            0.035,
+            0.11
+          ],
+          "rotation": [
+            0,
+            360
+          ],
+          "spin": [
+            -90,
+            90
+          ],
+          "gravity": 5.5,
+          "drag": 1.2,
+          "turbulence": 0.25,
+          "stretch": 0.18,
+          "sizeCurve": [
+            [
+              0,
+              0.15
+            ],
+            [
+              0.16,
+              1
+            ],
+            [
+              0.72,
+              0.72
+            ],
+            [
+              1,
+              0
+            ]
+          ],
+          "alphaCurve": [
+            [
+              0,
+              0
+            ],
+            [
+              0.08,
+              1
+            ],
+            [
+              0.72,
+              0.72
+            ],
+            [
+              1,
+              0
+            ]
+          ],
+          "gradient": [
+            {
+              "t": 0,
+              "c": "#ffffff",
+              "a": 1
+            },
+            {
+              "t": 0.24,
+              "c": "#ffe59a",
+              "a": 1
+            },
+            {
+              "t": 0.65,
+              "c": "#ff7025",
+              "a": 0.9
+            },
+            {
+              "t": 1,
+              "c": "#8e210e",
+              "a": 0
+            }
+          ],
+          "intensity": 3.1,
+          "texture": "streak",
+          "blend": "additive"
+        },
+        {
+          "id": "emae38a5a5e9",
+          "name": "Debris smoke",
+          "enabled": true,
+          "start": 0.06,
+          "duration": 2.3,
+          "loop": false,
+          "rate": 32,
+          "bursts": [],
+          "maxParticles": 800,
+          "seed": 11,
+          "space": "local",
+          "shape": {
+            "type": "sphere",
+            "radius": 0.42,
+            "angle": 32,
+            "size": [
+              1,
+              1,
+              1
+            ]
+          },
+          "life": [
+            1.1,
+            2.2
+          ],
+          "speed": [
+            0.45,
+            1.3
+          ],
+          "size": [
+            0.35,
+            0.8
+          ],
+          "rotation": [
+            0,
+            360
+          ],
+          "spin": [
+            -90,
+            90
+          ],
+          "gravity": -0.18,
+          "drag": 0.5,
+          "turbulence": 0.9,
+          "stretch": 0,
+          "sizeCurve": [
+            [
+              0,
+              0.15
+            ],
+            [
+              0.16,
+              1
+            ],
+            [
+              0.72,
+              0.72
+            ],
+            [
+              1,
+              0
+            ]
+          ],
+          "alphaCurve": [
+            [
+              0,
+              0
+            ],
+            [
+              0.08,
+              1
+            ],
+            [
+              0.72,
+              0.72
+            ],
+            [
+              1,
+              0
+            ]
+          ],
+          "gradient": [
+            {
+              "t": 0,
+              "c": "#f3a05a",
+              "a": 0
+            },
+            {
+              "t": 0.2,
+              "c": "#5d4a49",
+              "a": 0.58
+            },
+            {
+              "t": 1,
+              "c": "#17191f",
+              "a": 0
+            }
+          ],
+          "intensity": 0.9,
+          "texture": "smoke",
+          "blend": "normal"
+        },
+        {
+          "id": "em9bcededef3",
+          "name": "Aftershock embers",
+          "enabled": true,
+          "start": 0.15,
+          "duration": 1.5,
+          "loop": false,
+          "rate": 22,
+          "bursts": [],
+          "maxParticles": 900,
+          "seed": 11,
+          "space": "local",
+          "shape": {
+            "type": "sphere",
+            "radius": 0.6,
+            "angle": 32,
+            "size": [
+              1,
+              1,
+              1
+            ]
+          },
+          "life": [
+            0.4,
+            1.2
+          ],
+          "speed": [
+            0.5,
+            2
+          ],
+          "size": [
+            0.02,
+            0.05
+          ],
+          "rotation": [
+            0,
+            360
+          ],
+          "spin": [
+            -90,
+            90
+          ],
+          "gravity": -1.1,
+          "drag": 0,
+          "turbulence": 1,
+          "stretch": 0,
+          "sizeCurve": [
+            [
+              0,
+              0.15
+            ],
+            [
+              0.16,
+              1
+            ],
+            [
+              0.72,
+              0.72
+            ],
+            [
+              1,
+              0
+            ]
+          ],
+          "alphaCurve": [
+            [
+              0,
+              0
+            ],
+            [
+              0.08,
+              1
+            ],
+            [
+              0.72,
+              0.72
+            ],
+            [
+              1,
+              0
+            ]
+          ],
+          "gradient": [
+            {
+              "t": 0,
+              "c": "#fff4bb",
+              "a": 1
+            },
+            {
+              "t": 1,
+              "c": "#ff4a0b",
+              "a": 0
+            }
+          ],
+          "intensity": 2.1,
+          "texture": "spark",
+          "blend": "additive"
+        }
+      ]
+    },
+    {
+      "format": "vyra-fx",
+      "version": 1,
+      "id": "fx6c7a66ac9a",
+      "name": "04 · AURELION — Arcane Sigil",
+      "duration": 3.0,
+      "loop": false,
+      "emitters": [
+        {
+          "id": "emc6f7222722",
+          "name": "Orbiting glyph motes",
+          "enabled": true,
+          "start": 0,
+          "duration": 2.7,
+          "loop": true,
+          "rate": 42,
+          "bursts": [],
+          "maxParticles": 900,
+          "seed": 11,
+          "space": "local",
+          "shape": {
+            "type": "ring",
+            "radius": 1.05,
+            "angle": 32,
+            "size": [
+              1,
+              1,
+              1
+            ]
+          },
+          "life": [
+            1.1,
+            2.2
+          ],
+          "speed": [
+            0.1,
+            0.45
+          ],
+          "size": [
+            0.035,
+            0.075
+          ],
+          "rotation": [
+            0,
+            360
+          ],
+          "spin": [
+            90,
+            220
+          ],
+          "gravity": 0,
+          "drag": 0,
+          "turbulence": 0.35,
+          "stretch": 0,
+          "sizeCurve": [
+            [
+              0,
+              0.15
+            ],
+            [
+              0.16,
+              1
+            ],
+            [
+              0.72,
+              0.72
+            ],
+            [
+              1,
+              0
+            ]
+          ],
+          "alphaCurve": [
+            [
+              0,
+              0
+            ],
+            [
+              0.08,
+              1
+            ],
+            [
+              0.72,
+              0.72
+            ],
+            [
+              1,
+              0
+            ]
+          ],
+          "gradient": [
+            {
+              "t": 0,
+              "c": "#ffffff",
+              "a": 1
+            },
+            {
+              "t": 0.35,
+              "c": "#7deaff",
+              "a": 1
+            },
+            {
+              "t": 1,
+              "c": "#8d55ff",
+              "a": 0
+            }
+          ],
+          "intensity": 2.7,
+          "texture": "star",
+          "blend": "additive"
+        },
+        {
+          "id": "emba0c30720a",
+          "name": "Sigil halo",
+          "enabled": true,
+          "start": 0,
+          "duration": 2.5,
+          "loop": false,
+          "rate": 0,
+          "bursts": [
+            {
+              "t": 0,
+              "count": 1
+            }
+          ],
+          "maxParticles": 900,
+          "seed": 11,
+          "space": "local",
+          "shape": {
+            "type": "point",
+            "radius": 0.2,
+            "angle": 32,
+            "size": [
+              1,
+              1,
+              1
+            ]
+          },
+          "life": [
+            2.2,
+            2.5
+          ],
+          "speed": [
+            0,
+            0
+          ],
+          "size": [
+            2.25,
+            2.65
+          ],
+          "rotation": [
+            0,
+            0
+          ],
+          "spin": [
+            0,
+            0
+          ],
+          "gravity": 0,
+          "drag": 0,
+          "turbulence": 0,
+          "stretch": 0,
+          "sizeCurve": [
+            [
+              0,
+              0.72
+            ],
+            [
+              0.2,
+              1
+            ],
+            [
+              1,
+              1.18
+            ]
+          ],
+          "alphaCurve": [
+            [
+              0,
+              0
+            ],
+            [
+              0.08,
+              1
+            ],
+            [
+              0.72,
+              0.72
+            ],
+            [
+              1,
+              0
+            ]
+          ],
+          "gradient": [
+            {
+              "t": 0,
+              "c": "#bdfaff",
+              "a": 0
+            },
+            {
+              "t": 0.15,
+              "c": "#70dfff",
+              "a": 0.85
+            },
+            {
+              "t": 0.7,
+              "c": "#8e62ff",
+              "a": 0.65
+            },
+            {
+              "t": 1,
+              "c": "#4a2d9b",
+              "a": 0
+            }
+          ],
+          "intensity": 1.7,
+          "texture": "ring",
+          "blend": "additive"
+        },
+        {
+          "id": "em5f6e221007",
+          "name": "Ascending mana stream",
+          "enabled": true,
+          "start": 0,
+          "duration": 2.5,
+          "loop": false,
+          "rate": 55,
+          "bursts": [],
+          "maxParticles": 900,
+          "seed": 11,
+          "space": "local",
+          "shape": {
+            "type": "disc",
+            "radius": 0.65,
+            "angle": 32,
+            "size": [
+              1,
+              1,
+              1
+            ]
+          },
+          "life": [
+            0.6,
+            1.5
+          ],
+          "speed": [
+            0.7,
+            2
+          ],
+          "size": [
+            0.035,
+            0.09
+          ],
+          "rotation": [
+            0,
+            360
+          ],
+          "spin": [
+            -90,
+            90
+          ],
+          "gravity": -0.6,
+          "drag": 0,
+          "turbulence": 0.8,
+          "stretch": 0,
+          "sizeCurve": [
+            [
+              0,
+              0.15
+            ],
+            [
+              0.16,
+              1
+            ],
+            [
+              0.72,
+              0.72
+            ],
+            [
+              1,
+              0
+            ]
+          ],
+          "alphaCurve": [
+            [
+              0,
+              0
+            ],
+            [
+              0.08,
+              1
+            ],
+            [
+              0.72,
+              0.72
+            ],
+            [
+              1,
+              0
+            ]
+          ],
+          "gradient": [
+            {
+              "t": 0,
+              "c": "#ffffff",
+              "a": 1
+            },
+            {
+              "t": 0.35,
+              "c": "#6eeaff",
+              "a": 1
+            },
+            {
+              "t": 1,
+              "c": "#a35bff",
+              "a": 0
+            }
+          ],
+          "intensity": 2.4,
+          "texture": "soft",
+          "blend": "additive"
+        }
+      ]
+    },
+    {
+      "format": "vyra-fx",
+      "version": 1,
+      "id": "fx7c15a11182",
+      "name": "05 · TEMPEST — Thunder Spear",
+      "duration": 1.25,
+      "loop": false,
+      "emitters": [
+        {
+          "id": "ema7d15eeb17",
+          "name": "Main lightning lances",
+          "enabled": true,
+          "start": 0,
+          "duration": 0.22,
+          "loop": false,
+          "rate": 0,
+          "bursts": [
+            {
+              "t": 0,
+              "count": 28
+            }
+          ],
+          "maxParticles": 800,
+          "seed": 11,
+          "space": "local",
+          "shape": {
+            "type": "cone",
+            "radius": 0.08,
+            "angle": 32,
+            "size": [
+              1,
+              1,
+              1
+            ]
+          },
+          "life": [
+            0.06,
+            0.2
+          ],
+          "speed": [
+            7,
+            17
+          ],
+          "size": [
+            0.025,
+            0.075
+          ],
+          "rotation": [
+            0,
+            360
+          ],
+          "spin": [
+            -90,
+            90
+          ],
+          "gravity": 1.2,
+          "drag": 0.2,
+          "turbulence": 1.1,
+          "stretch": 0.8,
+          "sizeCurve": [
+            [
+              0,
+              0.15
+            ],
+            [
+              0.16,
+              1
+            ],
+            [
+              0.72,
+              0.72
+            ],
+            [
+              1,
+              0
+            ]
+          ],
+          "alphaCurve": [
+            [
+              0,
+              0
+            ],
+            [
+              0.08,
+              1
+            ],
+            [
+              0.72,
+              0.72
+            ],
+            [
+              1,
+              0
+            ]
+          ],
+          "gradient": [
+            {
+              "t": 0,
+              "c": "#ffffff",
+              "a": 1
+            },
+            {
+              "t": 0.35,
+              "c": "#b8f4ff",
+              "a": 1
+            },
+            {
+              "t": 1,
+              "c": "#438bff",
+              "a": 0
+            }
+          ],
+          "intensity": 4.2,
+          "texture": "streak",
+          "blend": "additive"
+        },
+        {
+          "id": "em604d20c5e9",
+          "name": "Electric corona",
+          "enabled": true,
+          "start": 0,
+          "duration": 0.85,
+          "loop": true,
+          "rate": 80,
+          "bursts": [],
+          "maxParticles": 900,
+          "seed": 11,
+          "space": "local",
+          "shape": {
+            "type": "sphere",
+            "radius": 0.48,
+            "angle": 32,
+            "size": [
+              1,
+              1,
+              1
+            ]
+          },
+          "life": [
+            0.06,
+            0.18
+          ],
+          "speed": [
+            0.1,
+            1
+          ],
+          "size": [
+            0.025,
+            0.06
+          ],
+          "rotation": [
+            0,
+            360
+          ],
+          "spin": [
+            -90,
+            90
+          ],
+          "gravity": 0,
+          "drag": 0,
+          "turbulence": 2.4,
+          "stretch": 0.5,
+          "sizeCurve": [
+            [
+              0,
+              0.15
+            ],
+            [
+              0.16,
+              1
+            ],
+            [
+              0.72,
+              0.72
+            ],
+            [
+              1,
+              0
+            ]
+          ],
+          "alphaCurve": [
+            [
+              0,
+              0
+            ],
+            [
+              0.08,
+              1
+            ],
+            [
+              0.72,
+              0.72
+            ],
+            [
+              1,
+              0
+            ]
+          ],
+          "gradient": [
+            {
+              "t": 0,
+              "c": "#ffffff",
+              "a": 1
+            },
+            {
+              "t": 0.3,
+              "c": "#7deaff",
+              "a": 1
+            },
+            {
+              "t": 1,
+              "c": "#3568ff",
+              "a": 0
+            }
+          ],
+          "intensity": 3.5,
+          "texture": "spark",
+          "blend": "additive"
+        },
+        {
+          "id": "em66f24f9230",
+          "name": "Ground arc flash",
+          "enabled": true,
+          "start": 0.08,
+          "duration": 0.55,
+          "loop": false,
+          "rate": 0,
+          "bursts": [
+            {
+              "t": 0,
+              "count": 1
+            }
+          ],
+          "maxParticles": 900,
+          "seed": 11,
+          "space": "local",
+          "shape": {
+            "type": "point",
+            "radius": 0.2,
+            "angle": 32,
+            "size": [
+              1,
+              1,
+              1
+            ]
+          },
+          "life": [
+            0.42,
+            0.5
+          ],
+          "speed": [
+            0,
+            0
+          ],
+          "size": [
+            1.6,
+            2.1
+          ],
+          "rotation": [
+            0,
+            0
+          ],
+          "spin": [
+            0,
+            0
+          ],
+          "gravity": 0,
+          "drag": 0,
+          "turbulence": 0,
+          "stretch": 0,
+          "sizeCurve": [
+            [
+              0,
+              0.15
+            ],
+            [
+              0.16,
+              1
+            ],
+            [
+              0.72,
+              0.72
+            ],
+            [
+              1,
+              0
+            ]
+          ],
+          "alphaCurve": [
+            [
+              0,
+              0
+            ],
+            [
+              0.08,
+              1
+            ],
+            [
+              0.72,
+              0.72
+            ],
+            [
+              1,
+              0
+            ]
+          ],
+          "gradient": [
+            {
+              "t": 0,
+              "c": "#ffffff",
+              "a": 0.9
+            },
+            {
+              "t": 0.4,
+              "c": "#8deaff",
+              "a": 0.75
+            },
+            {
+              "t": 1,
+              "c": "#236aff",
+              "a": 0
+            }
+          ],
+          "intensity": 2.2,
+          "texture": "ring",
+          "blend": "additive"
+        }
+      ]
+    },
+    {
+      "format": "vyra-fx",
+      "version": 1,
+      "id": "fx1e10535b4a",
+      "name": "06 · GLACIER — Cryo Eruption",
+      "duration": 2.8,
+      "loop": false,
+      "emitters": [
+        {
+          "id": "emfb7a069756",
+          "name": "Ice crystal burst",
+          "enabled": true,
+          "start": 0,
+          "duration": 1.15,
+          "loop": false,
+          "rate": 0,
+          "bursts": [
+            {
+              "t": 0,
+              "count": 115
+            }
+          ],
+          "maxParticles": 1400,
+          "seed": 11,
+          "space": "local",
+          "shape": {
+            "type": "sphere",
+            "radius": 0.2,
+            "angle": 32,
+            "size": [
+              1,
+              1,
+              1
+            ]
+          },
+          "life": [
+            0.65,
+            1.5
+          ],
+          "speed": [
+            2.2,
+            7
+          ],
+          "size": [
+            0.045,
+            0.16
+          ],
+          "rotation": [
+            0,
+            360
+          ],
+          "spin": [
+            -90,
+            90
+          ],
+          "gravity": 3.4,
+          "drag": 0.6,
+          "turbulence": 0.35,
+          "stretch": 0.08,
+          "sizeCurve": [
+            [
+              0,
+              0.15
+            ],
+            [
+              0.16,
+              1
+            ],
+            [
+              0.72,
+              0.72
+            ],
+            [
+              1,
+              0
+            ]
+          ],
+          "alphaCurve": [
+            [
+              0,
+              0
+            ],
+            [
+              0.08,
+              1
+            ],
+            [
+              0.72,
+              0.72
+            ],
+            [
+              1,
+              0
+            ]
+          ],
+          "gradient": [
+            {
+              "t": 0,
+              "c": "#ffffff",
+              "a": 1
+            },
+            {
+              "t": 0.3,
+              "c": "#c9f8ff",
+              "a": 1
+            },
+            {
+              "t": 0.7,
+              "c": "#64c8ff",
+              "a": 0.9
+            },
+            {
+              "t": 1,
+              "c": "#3271d5",
+              "a": 0
+            }
+          ],
+          "intensity": 2.7,
+          "texture": "star",
+          "blend": "additive"
+        },
+        {
+          "id": "em3fbd23d30e",
+          "name": "Frozen ground ring",
+          "enabled": true,
+          "start": 0,
+          "duration": 0.72,
+          "loop": false,
+          "rate": 0,
+          "bursts": [
+            {
+              "t": 0,
+              "count": 1
+            }
+          ],
+          "maxParticles": 900,
+          "seed": 11,
+          "space": "local",
+          "shape": {
+            "type": "point",
+            "radius": 0.2,
+            "angle": 32,
+            "size": [
+              1,
+              1,
+              1
+            ]
+          },
+          "life": [
+            0.65,
+            0.72
+          ],
+          "speed": [
+            0,
+            0
+          ],
+          "size": [
+            2.7,
+            3.4
+          ],
+          "rotation": [
+            0,
+            0
+          ],
+          "spin": [
+            0,
+            0
+          ],
+          "gravity": 0,
+          "drag": 0,
+          "turbulence": 0,
+          "stretch": 0,
+          "sizeCurve": [
+            [
+              0,
+              0.05
+            ],
+            [
+              0.35,
+              0.8
+            ],
+            [
+              1,
+              1.15
+            ]
+          ],
+          "alphaCurve": [
+            [
+              0,
+              0
+            ],
+            [
+              0.08,
+              1
+            ],
+            [
+              0.72,
+              0.72
+            ],
+            [
+              1,
+              0
+            ]
+          ],
+          "gradient": [
+            {
+              "t": 0,
+              "c": "#ffffff",
+              "a": 1
+            },
+            {
+              "t": 0.35,
+              "c": "#a8efff",
+              "a": 0.9
+            },
+            {
+              "t": 1,
+              "c": "#3979e8",
+              "a": 0
+            }
+          ],
+          "intensity": 2.2,
+          "texture": "ring",
+          "blend": "additive"
+        },
+        {
+          "id": "eme228f451cd",
+          "name": "Frost vapor",
+          "enabled": true,
+          "start": 0.08,
+          "duration": 2.4,
+          "loop": false,
+          "rate": 30,
+          "bursts": [],
+          "maxParticles": 650,
+          "seed": 11,
+          "space": "local",
+          "shape": {
+            "type": "disc",
+            "radius": 0.55,
+            "angle": 32,
+            "size": [
+              1,
+              1,
+              1
+            ]
+          },
+          "life": [
+            1.2,
+            2.2
+          ],
+          "speed": [
+            0.25,
+            0.75
+          ],
+          "size": [
+            0.3,
+            0.75
+          ],
+          "rotation": [
+            0,
+            360
+          ],
+          "spin": [
+            -90,
+            90
+          ],
+          "gravity": -0.15,
+          "drag": 0,
+          "turbulence": 0.4,
+          "stretch": 0,
+          "sizeCurve": [
+            [
+              0,
+              0.15
+            ],
+            [
+              0.16,
+              1
+            ],
+            [
+              0.72,
+              0.72
+            ],
+            [
+              1,
+              0
+            ]
+          ],
+          "alphaCurve": [
+            [
+              0,
+              0
+            ],
+            [
+              0.08,
+              1
+            ],
+            [
+              0.72,
+              0.72
+            ],
+            [
+              1,
+              0
+            ]
+          ],
+          "gradient": [
+            {
+              "t": 0,
+              "c": "#e8ffff",
+              "a": 0
+            },
+            {
+              "t": 0.2,
+              "c": "#b9f3ff",
+              "a": 0.38
+            },
+            {
+              "t": 1,
+              "c": "#5ca5d8",
+              "a": 0
+            }
+          ],
+          "intensity": 1.2,
+          "texture": "smoke",
+          "blend": "normal"
+        }
+      ]
+    },
+    {
+      "format": "vyra-fx",
+      "version": 1,
+      "id": "fx7a1d201ee0",
+      "name": "07 · VERDANT — Spirit Bloom",
+      "duration": 3.2,
+      "loop": false,
+      "emitters": [
+        {
+          "id": "emdc02282a7a",
+          "name": "Emerald orbit",
+          "enabled": true,
+          "start": 0,
+          "duration": 3,
+          "loop": true,
+          "rate": 35,
+          "bursts": [],
+          "maxParticles": 900,
+          "seed": 11,
+          "space": "local",
+          "shape": {
+            "type": "ring",
+            "radius": 0.8,
+            "angle": 32,
+            "size": [
+              1,
+              1,
+              1
+            ]
+          },
+          "life": [
+            1.3,
+            2.6
+          ],
+          "speed": [
+            0.25,
+            0.8
+          ],
+          "size": [
+            0.045,
+            0.11
+          ],
+          "rotation": [
+            0,
+            360
+          ],
+          "spin": [
+            -90,
+            90
+          ],
+          "gravity": -0.2,
+          "drag": 0,
+          "turbulence": 0.45,
+          "stretch": 0,
+          "sizeCurve": [
+            [
+              0,
+              0.15
+            ],
+            [
+              0.16,
+              1
+            ],
+            [
+              0.72,
+              0.72
+            ],
+            [
+              1,
+              0
+            ]
+          ],
+          "alphaCurve": [
+            [
+              0,
+              0
+            ],
+            [
+              0.08,
+              1
+            ],
+            [
+              0.72,
+              0.72
+            ],
+            [
+              1,
+              0
+            ]
+          ],
+          "gradient": [
+            {
+              "t": 0,
+              "c": "#f3ffcf",
+              "a": 1
+            },
+            {
+              "t": 0.35,
+              "c": "#8dff9c",
+              "a": 1
+            },
+            {
+              "t": 1,
+              "c": "#17a86c",
+              "a": 0
+            }
+          ],
+          "intensity": 2.2,
+          "texture": "soft",
+          "blend": "additive"
+        },
+        {
+          "id": "emeb8f399c1a",
+          "name": "Pollen sparkle",
+          "enabled": true,
+          "start": 0,
+          "duration": 2.6,
+          "loop": false,
+          "rate": 58,
+          "bursts": [],
+          "maxParticles": 900,
+          "seed": 11,
+          "space": "local",
+          "shape": {
+            "type": "sphere",
+            "radius": 0.48,
+            "angle": 32,
+            "size": [
+              1,
+              1,
+              1
+            ]
+          },
+          "life": [
+            0.8,
+            1.8
+          ],
+          "speed": [
+            0.3,
+            1.3
+          ],
+          "size": [
+            0.018,
+            0.05
+          ],
+          "rotation": [
+            0,
+            360
+          ],
+          "spin": [
+            -90,
+            90
+          ],
+          "gravity": -0.45,
+          "drag": 0,
+          "turbulence": 0.8,
+          "stretch": 0,
+          "sizeCurve": [
+            [
+              0,
+              0.15
+            ],
+            [
+              0.16,
+              1
+            ],
+            [
+              0.72,
+              0.72
+            ],
+            [
+              1,
+              0
+            ]
+          ],
+          "alphaCurve": [
+            [
+              0,
+              0
+            ],
+            [
+              0.08,
+              1
+            ],
+            [
+              0.72,
+              0.72
+            ],
+            [
+              1,
+              0
+            ]
+          ],
+          "gradient": [
+            {
+              "t": 0,
+              "c": "#fffbd2",
+              "a": 1
+            },
+            {
+              "t": 0.5,
+              "c": "#a8ff86",
+              "a": 1
+            },
+            {
+              "t": 1,
+              "c": "#26c987",
+              "a": 0
+            }
+          ],
+          "intensity": 2.5,
+          "texture": "star",
+          "blend": "additive"
+        },
+        {
+          "id": "em4fed67f89f",
+          "name": "Life pulse",
+          "enabled": true,
+          "start": 0,
+          "duration": 1.1,
+          "loop": false,
+          "rate": 0,
+          "bursts": [
+            {
+              "t": 0,
+              "count": 1
+            }
+          ],
+          "maxParticles": 900,
+          "seed": 11,
+          "space": "local",
+          "shape": {
+            "type": "point",
+            "radius": 0.2,
+            "angle": 32,
+            "size": [
+              1,
+              1,
+              1
+            ]
+          },
+          "life": [
+            1,
+            1.1
+          ],
+          "speed": [
+            0,
+            0
+          ],
+          "size": [
+            1.8,
+            2.4
+          ],
+          "rotation": [
+            0,
+            0
+          ],
+          "spin": [
+            0,
+            0
+          ],
+          "gravity": 0,
+          "drag": 0,
+          "turbulence": 0,
+          "stretch": 0,
+          "sizeCurve": [
+            [
+              0,
+              0.15
+            ],
+            [
+              0.16,
+              1
+            ],
+            [
+              0.72,
+              0.72
+            ],
+            [
+              1,
+              0
+            ]
+          ],
+          "alphaCurve": [
+            [
+              0,
+              0
+            ],
+            [
+              0.08,
+              1
+            ],
+            [
+              0.72,
+              0.72
+            ],
+            [
+              1,
+              0
+            ]
+          ],
+          "gradient": [
+            {
+              "t": 0,
+              "c": "#eaffcf",
+              "a": 0
+            },
+            {
+              "t": 0.2,
+              "c": "#85ffb5",
+              "a": 0.65
+            },
+            {
+              "t": 1,
+              "c": "#16a66c",
+              "a": 0
+            }
+          ],
+          "intensity": 1.8,
+          "texture": "ring",
+          "blend": "additive"
+        }
+      ]
+    },
+    {
+      "format": "vyra-fx",
+      "version": 1,
+      "id": "fx727f20de9e",
+      "name": "08 · UMBRA — Void Rift",
+      "duration": 3.1,
+      "loop": false,
+      "emitters": [
+        {
+          "id": "emb0fda546ec",
+          "name": "Rift edge",
+          "enabled": true,
+          "start": 0,
+          "duration": 2.8,
+          "loop": false,
+          "rate": 0,
+          "bursts": [
+            {
+              "t": 0,
+              "count": 1
+            }
+          ],
+          "maxParticles": 900,
+          "seed": 11,
+          "space": "local",
+          "shape": {
+            "type": "point",
+            "radius": 0.2,
+            "angle": 32,
+            "size": [
+              1,
+              1,
+              1
+            ]
+          },
+          "life": [
+            2.6,
+            2.8
+          ],
+          "speed": [
+            0,
+            0
+          ],
+          "size": [
+            2.2,
+            2.8
+          ],
+          "rotation": [
+            0,
+            0
+          ],
+          "spin": [
+            0,
+            0
+          ],
+          "gravity": 0,
+          "drag": 0,
+          "turbulence": 0,
+          "stretch": 0,
+          "sizeCurve": [
+            [
+              0,
+              0.2
+            ],
+            [
+              0.22,
+              1
+            ],
+            [
+              0.82,
+              1
+            ],
+            [
+              1,
+              0.1
+            ]
+          ],
+          "alphaCurve": [
+            [
+              0,
+              0
+            ],
+            [
+              0.08,
+              1
+            ],
+            [
+              0.72,
+              0.72
+            ],
+            [
+              1,
+              0
+            ]
+          ],
+          "gradient": [
+            {
+              "t": 0,
+              "c": "#160c2e",
+              "a": 0
+            },
+            {
+              "t": 0.18,
+              "c": "#5a2b9b",
+              "a": 0.95
+            },
+            {
+              "t": 0.55,
+              "c": "#d04bff",
+              "a": 0.85
+            },
+            {
+              "t": 1,
+              "c": "#160c2e",
+              "a": 0
+            }
+          ],
+          "intensity": 2.1,
+          "texture": "ring",
+          "blend": "additive"
+        },
+        {
+          "id": "emb5f8183cc6",
+          "name": "Inward void particles",
+          "enabled": true,
+          "start": 0,
+          "duration": 2.6,
+          "loop": false,
+          "rate": 95,
+          "bursts": [],
+          "maxParticles": 1600,
+          "seed": 11,
+          "space": "local",
+          "shape": {
+            "type": "sphere",
+            "radius": 1.45,
+            "angle": 32,
+            "size": [
+              1,
+              1,
+              1
+            ]
+          },
+          "life": [
+            0.5,
+            1.25
+          ],
+          "speed": [
+            1.8,
+            5.5
+          ],
+          "size": [
+            0.025,
+            0.075
+          ],
+          "rotation": [
+            0,
+            360
+          ],
+          "spin": [
+            -90,
+            90
+          ],
+          "gravity": 0,
+          "drag": 0.2,
+          "turbulence": 1.4,
+          "stretch": 0.12,
+          "sizeCurve": [
+            [
+              0,
+              0.15
+            ],
+            [
+              0.16,
+              1
+            ],
+            [
+              0.72,
+              0.72
+            ],
+            [
+              1,
+              0
+            ]
+          ],
+          "alphaCurve": [
+            [
+              0,
+              0
+            ],
+            [
+              0.08,
+              1
+            ],
+            [
+              0.72,
+              0.72
+            ],
+            [
+              1,
+              0
+            ]
+          ],
+          "gradient": [
+            {
+              "t": 0,
+              "c": "#ffffff",
+              "a": 1
+            },
+            {
+              "t": 0.3,
+              "c": "#dc8cff",
+              "a": 1
+            },
+            {
+              "t": 0.75,
+              "c": "#7238d8",
+              "a": 1
+            },
+            {
+              "t": 1,
+              "c": "#1b0b36",
+              "a": 0
+            }
+          ],
+          "intensity": 2.8,
+          "texture": "streak",
+          "blend": "additive"
+        },
+        {
+          "id": "em822d017e87",
+          "name": "Dark vapor",
+          "enabled": true,
+          "start": 0,
+          "duration": 2.7,
+          "loop": false,
+          "rate": 20,
+          "bursts": [],
+          "maxParticles": 900,
+          "seed": 11,
+          "space": "local",
+          "shape": {
+            "type": "sphere",
+            "radius": 0.65,
+            "angle": 32,
+            "size": [
+              1,
+              1,
+              1
+            ]
+          },
+          "life": [
+            1.1,
+            2.4
+          ],
+          "speed": [
+            0.2,
+            0.8
+          ],
+          "size": [
+            0.25,
+            0.55
+          ],
+          "rotation": [
+            0,
+            360
+          ],
+          "spin": [
+            -90,
+            90
+          ],
+          "gravity": 0.1,
+          "drag": 0,
+          "turbulence": 0.7,
+          "stretch": 0,
+          "sizeCurve": [
+            [
+              0,
+              0.15
+            ],
+            [
+              0.16,
+              1
+            ],
+            [
+              0.72,
+              0.72
+            ],
+            [
+              1,
+              0
+            ]
+          ],
+          "alphaCurve": [
+            [
+              0,
+              0
+            ],
+            [
+              0.08,
+              1
+            ],
+            [
+              0.72,
+              0.72
+            ],
+            [
+              1,
+              0
+            ]
+          ],
+          "gradient": [
+            {
+              "t": 0,
+              "c": "#6c3a9b",
+              "a": 0
+            },
+            {
+              "t": 0.3,
+              "c": "#29143f",
+              "a": 0.5
+            },
+            {
+              "t": 1,
+              "c": "#090711",
+              "a": 0
+            }
+          ],
+          "intensity": 0.85,
+          "texture": "smoke",
+          "blend": "normal"
+        }
+      ]
+    }
+  ],
+  "sounds": [],
+  "skills": [
+    {
+      "format": "vyra-skill",
+      "version": 1,
+      "id": "sk47586b563a",
+      "name": "SOLARIS · Flame Sovereign",
+      "duration": 2.4,
+      "tracks": [
+        {
+          "id": "tra7eb8f88d3",
+          "type": "anim",
+          "name": "CAST",
+          "mute": false,
+          "clips": [
+            {
+              "id": "claff26e1908",
+              "t": 0,
+              "dur": 0.65,
+              "ref": "Cast",
+              "params": {
+                "speed": 1
+              }
+            }
+          ]
+        },
+        {
+          "id": "tr2277b7d15e",
+          "type": "vfx",
+          "name": "SPELL VFX",
+          "mute": false,
+          "clips": [
+            {
+              "id": "clba37bec91b",
+              "t": 0.05,
+              "dur": 0.65,
+              "ref": "04 · AURELION — Arcane Sigil",
+              "params": {
+                "offset": [
+                  0,
+                  0,
+                  0
+                ],
+                "follow": "caster"
+              }
+            },
+            {
+              "id": "cl1a80247fa9",
+              "t": 0.62,
+              "dur": 1.5,
+              "ref": "01 · SOLARIS — Inferno Core",
+              "params": {
+                "offset": [
+                  0,
+                  0,
+                  0
+                ],
+                "follow": "caster"
+              }
+            }
+          ]
+        },
+        {
+          "id": "tr32e4e24898",
+          "type": "flash",
+          "name": "LIGHT",
+          "mute": false,
+          "clips": [
+            {
+              "id": "cl550af260e2",
+              "t": 0.62,
+              "dur": 0.32,
+              "ref": "",
+              "params": {
+                "color": "#ff9a32",
+                "intensity": 8,
+                "range": 12
+              }
+            }
+          ]
+        },
+        {
+          "id": "tr1e3c547854",
+          "type": "shake",
+          "name": "CAMERA",
+          "mute": false,
+          "clips": [
+            {
+              "id": "cl8135410fed",
+              "t": 0.62,
+              "dur": 0.45,
+              "ref": "",
+              "params": {
+                "amount": 0.22,
+                "freq": 22
+              }
+            }
+          ]
+        },
+        {
+          "id": "tr3bfcf76908",
+          "type": "event",
+          "name": "GAMEPLAY",
+          "mute": false,
+          "clips": [
+            {
+              "id": "cl50075bfa00",
+              "t": 0.62,
+              "dur": 0,
+              "ref": "spawn_projectile",
+              "params": {}
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "format": "vyra-skill",
+      "version": 1,
+      "id": "sk40b2f1b423",
+      "name": "CATACLYSM · Worldbreaker",
+      "duration": 2.8,
+      "tracks": [
+        {
+          "id": "tre5f30ccecc",
+          "type": "anim",
+          "name": "CAST",
+          "mute": false,
+          "clips": [
+            {
+              "id": "cl3129b17b8e",
+              "t": 0,
+              "dur": 0.75,
+              "ref": "Cast",
+              "params": {
+                "speed": 0.8
+              }
+            }
+          ]
+        },
+        {
+          "id": "tr4a77a9153f",
+          "type": "vfx",
+          "name": "VFX",
+          "mute": false,
+          "clips": [
+            {
+              "id": "cl21cc6f9306",
+              "t": 0.18,
+              "dur": 1.2,
+              "ref": "04 · AURELION — Arcane Sigil",
+              "params": {
+                "offset": [
+                  0,
+                  0,
+                  0
+                ],
+                "follow": "caster"
+              }
+            },
+            {
+              "id": "clf56185fad8",
+              "t": 1.05,
+              "dur": 1.5,
+              "ref": "03 · CATACLYSM — Impact Detonation",
+              "params": {
+                "offset": [
+                  0,
+                  0,
+                  0
+                ],
+                "follow": "caster"
+              }
+            }
+          ]
+        },
+        {
+          "id": "tr9332aaaddf",
+          "type": "flash",
+          "name": "LIGHT",
+          "mute": false,
+          "clips": [
+            {
+              "id": "cl371a97d5fd",
+              "t": 1.05,
+              "dur": 0.38,
+              "ref": "",
+              "params": {
+                "color": "#ffb45a",
+                "intensity": 11,
+                "range": 18
+              }
+            }
+          ]
+        },
+        {
+          "id": "tr57b138108c",
+          "type": "shake",
+          "name": "CAMERA",
+          "mute": false,
+          "clips": [
+            {
+              "id": "cl75bfc49a57",
+              "t": 1.05,
+              "dur": 0.8,
+              "ref": "",
+              "params": {
+                "amount": 0.38,
+                "freq": 18
+              }
+            }
+          ]
+        },
+        {
+          "id": "tr83909c388f",
+          "type": "event",
+          "name": "GAMEPLAY",
+          "mute": false,
+          "clips": [
+            {
+              "id": "cl3083a3dd22",
+              "t": 1.05,
+              "dur": 0,
+              "ref": "apply_area_impact",
+              "params": {}
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "format": "vyra-skill",
+      "version": 1,
+      "id": "sk9457df5217",
+      "name": "TEMPEST · Skybreaker",
+      "duration": 1.8,
+      "tracks": [
+        {
+          "id": "tr80ca8a1739",
+          "type": "anim",
+          "name": "CAST",
+          "mute": false,
+          "clips": [
+            {
+              "id": "clb0bf7b4689",
+              "t": 0,
+              "dur": 0.5,
+              "ref": "Cast",
+              "params": {
+                "speed": 1.2
+              }
+            }
+          ]
+        },
+        {
+          "id": "tr798c189f72",
+          "type": "vfx",
+          "name": "VFX",
+          "mute": false,
+          "clips": [
+            {
+              "id": "cl17244ac368",
+              "t": 0.42,
+              "dur": 0.8,
+              "ref": "05 · TEMPEST — Thunder Spear",
+              "params": {
+                "offset": [
+                  0,
+                  0,
+                  0
+                ],
+                "follow": "caster"
+              }
+            }
+          ]
+        },
+        {
+          "id": "tr11a4f36b58",
+          "type": "flash",
+          "name": "LIGHT",
+          "mute": false,
+          "clips": [
+            {
+              "id": "cl8b00c1d918",
+              "t": 0.42,
+              "dur": 0.2,
+              "ref": "",
+              "params": {
+                "color": "#b8edff",
+                "intensity": 12,
+                "range": 16
+              }
+            }
+          ]
+        },
+        {
+          "id": "tr9dbb26dadc",
+          "type": "shake",
+          "name": "CAMERA",
+          "mute": false,
+          "clips": [
+            {
+              "id": "clecc884878b",
+              "t": 0.42,
+              "dur": 0.28,
+              "ref": "",
+              "params": {
+                "amount": 0.16,
+                "freq": 36
+              }
+            }
+          ]
+        },
+        {
+          "id": "tr3bab3273bf",
+          "type": "event",
+          "name": "GAMEPLAY",
+          "mute": false,
+          "clips": [
+            {
+              "id": "cl5f519bb948",
+              "t": 0.42,
+              "dur": 0,
+              "ref": "spawn_lightning_strike",
+              "params": {}
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "format": "vyra-skill",
+      "version": 1,
+      "id": "sk9820040719",
+      "name": "GLACIER · Eternal Winter",
+      "duration": 2.5,
+      "tracks": [
+        {
+          "id": "tra96355ff00",
+          "type": "anim",
+          "name": "CAST",
+          "mute": false,
+          "clips": [
+            {
+              "id": "cl7e8bd2e8c0",
+              "t": 0,
+              "dur": 0.6,
+              "ref": "Cast",
+              "params": {
+                "speed": 0.9
+              }
+            }
+          ]
+        },
+        {
+          "id": "trd8004cbcf7",
+          "type": "vfx",
+          "name": "VFX",
+          "mute": false,
+          "clips": [
+            {
+              "id": "cl0511bf7607",
+              "t": 0.12,
+              "dur": 1.8,
+              "ref": "06 · GLACIER — Cryo Eruption",
+              "params": {
+                "offset": [
+                  0,
+                  0,
+                  0
+                ],
+                "follow": "caster"
+              }
+            }
+          ]
+        },
+        {
+          "id": "trfcecf0036c",
+          "type": "flash",
+          "name": "LIGHT",
+          "mute": false,
+          "clips": [
+            {
+              "id": "cl26ec91ee01",
+              "t": 0.12,
+              "dur": 0.5,
+              "ref": "",
+              "params": {
+                "color": "#9beaff",
+                "intensity": 6,
+                "range": 12
+              }
+            }
+          ]
+        },
+        {
+          "id": "tr03fda1d566",
+          "type": "shake",
+          "name": "CAMERA",
+          "mute": false,
+          "clips": [
+            {
+              "id": "cl83e3185056",
+              "t": 0.12,
+              "dur": 0.4,
+              "ref": "",
+              "params": {
+                "amount": 0.14,
+                "freq": 20
+              }
+            }
+          ]
+        },
+        {
+          "id": "tr6a16970a05",
+          "type": "event",
+          "name": "GAMEPLAY",
+          "mute": false,
+          "clips": [
+            {
+              "id": "cl802c97fdae",
+              "t": 0.12,
+              "dur": 0,
+              "ref": "apply_frost_zone",
+              "params": {}
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "cur": {
+    "effect": "fxb7c77d35b4",
+    "sound": null,
+    "skill": "sk47586b563a"
+  }
+}

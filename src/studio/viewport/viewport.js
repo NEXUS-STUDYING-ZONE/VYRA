@@ -27,6 +27,7 @@ export class Viewport {
     this.shading = 'material';                  // solid | material | wire
     this.overlays = { grid: true, axes: true, outline: true, origins: true, helpers: true, stats: true };
     this.dirty = true;
+    this.tickers = new Set();
     this.fps = 0; this._frames = 0; this._ft = performance.now();
     this.onContextMenu = null;
     this.afterRender = [];                      // overlay hooks: fn() called after every rendered frame
@@ -435,6 +436,10 @@ export class Viewport {
   _loop() {
     requestAnimationFrame(this._loop);
     if (gfx.lost || !this.renderer) return;
+    if (this.tickers.size) {                      // continuous consumers (VFX preview, skill playback): they report whether they need a frame
+      const now = performance.now(), dt = Math.min(0.1, (now - (this._lt || now)) / 1000); this._lt = now;
+      for (const t of this.tickers) if (t(dt, this.camera)) this.dirty = true;
+    } else this._lt = 0;
     if (!this.dirty) return;
     this.dirty = false;
     this.render();
