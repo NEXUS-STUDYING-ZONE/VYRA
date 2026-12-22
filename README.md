@@ -24,31 +24,24 @@ src/js/
   loop.js           frame loop, camera follow, effects
   main.js           start-up + debug hook (window.VYRA)
 assets/character.json  Earth Warrior (rigged GLB, base64 JSON)
-editor/               character editor page (ozz layered blend, AimIK, foot IK)
-ozz-combat/           C++ / Emscripten source of the ozz-animation WebAssembly runtime
+src/rig/              humanoid joint-name mapping (used by the studio inspector and the ozz runtime)
+src/ozz/              JS API of the ozz WebAssembly runtime
+public/ozz/           built ozz_combat.{js,wasm} (output of ozz-combat/build.sh)
+ozz-combat/           C++ / Emscripten source of the ozz-animation 0.17 runtime (see ozz-combat/README.md)
 ```
 
 Scripts in the arena are plain (non-module) files that share one global scope, so keep the load order in `index.html`.
 
-## Character editor
+## ozz runtime
 
-The "تعديل الشخصية" button opens `editor/index.html`. It loads the default character, converts it to `.ozz` inside the browser, and lets you:
-upload another `.glb` / `.fbx`, add clips from another file, layer an upper-body clip over a lower-body clip with a weight slider, aim the torso/head at a target ball (AimIK), pin the feet above the ground (TwoBoneIK) and apply root motion.
-
-The editor needs `editor/ozz_combat.js` + `editor/ozz_combat.wasm`, which are built from `ozz-combat/`:
+The standalone character-editor page was removed; the Studio (`studio/index.html`, `docs/STUDIO.md`) is the editing tool. The humanoid role detector
+(`src/rig/joint-map.js`) is shown in the Studio inspector for skinned meshes. The ozz layered-blend / Aim IK / foot IK runtime lives in `ozz-combat/`
+and is consumed through `src/ozz/ozz-api.js` (not wired into the Studio UI or the game yet).
 
 ```bash
-cd ozz-combat
-git clone --depth 1 --recursive https://github.com/guillaumeblanc/ozz-animation third_party/ozz-animation
-git clone --depth 1 https://github.com/syoyo/tinygltf third_party/tinygltf
-mkdir -p third_party/ufbx
-curl -L -o third_party/ufbx/ufbx.c https://raw.githubusercontent.com/ufbx/ufbx/master/ufbx.c
-curl -L -o third_party/ufbx/ufbx.h https://raw.githubusercontent.com/ufbx/ufbx/master/ufbx.h
-emcmake cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
-emmake make -C build -j8
+bash ozz-combat/build.sh          # pinned ozz 0.17.0 + ufbx, Emscripten 3.1.58 -> public/ozz/ozz_combat.{js,wasm}
+bash ozz-combat/build.sh --test   # + node environment, then: node ozz-combat/tests/run.mjs
 ```
-
-Requires Emscripten >= 3.1.50. The output is written to `editor/`. The source was written against ozz 0.15/0.16 and has not been compiled yet: fix any job-field name differences the compiler reports.
 
 ## Physics
 
@@ -56,13 +49,13 @@ Requires Emscripten >= 3.1.50. The output is written to `editor/`. The source wa
 
 ## Animation
 
-The arena character is animated procedurally by `ueRig` in `glb.js` (idle, walk/run synced to ground speed, jump, crouch). The previous ozz-based walk cycle was removed in favour of the `ozz-combat` runtime used by the editor.
+The arena character is animated procedurally by `ueRig` in `glb.js` (idle, walk/run synced to ground speed, jump, crouch). The previous ozz-based walk cycle was removed; the `ozz-combat` runtime is built separately and is not used by the game yet.
 
 
 ## Running (three.js r187 + Vite)
 ```
 npm install
-npm run dev        # http://localhost:5173  (game)   /editor/index.html (character editor)
+npm run dev        # http://localhost:5173  (game)   /studio/index.html (Studio)
 npm run build      # -> dist/
 ```
 Renderer: `src/gfx/` picks WebGPU when an adapter exists, otherwise WebGPURenderer's WebGL2 backend. Force with `?renderer=webgl2` / `?renderer=webgpu`, quality with `?quality=low|medium|high`.
