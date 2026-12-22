@@ -201,3 +201,20 @@ body.gizmo-drag .right, body.gizmo-drag .topbar { pointer-events: none; }
 .compact .nav-gizmo { width: 92px; height: 92px; }
 @media (max-width: 640px) { .topbar .seg { display: none; } .status { display: none; } .compact .nav-gizmo { top: auto; bottom: 10px; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* ---------- workspaces + modelling (edit mode) ---------- */
+.workspaces { display: flex; gap: 2px; margin: 0 8px; align-items: center; overflow-x: auto; scrollbar-width: none; }
+.ws { background: transparent; border: 0; color: var(--dim); padding: 4px 10px; border-radius: var(--r); min-height: 28px; white-space: nowrap; }
+.ws:hover:not(:disabled) { color: var(--tx); background: var(--p3); }
+.ws.on { color: #fff; background: var(--acc2); }
+.ws:disabled { opacity: .4; cursor: default; }
+.edit-tools { display: none; flex-direction: column; gap: inherit; }
+.edit-mode .edit-tools { display: contents; }
+.mesh-grid { display: flex; gap: 18px; flex-wrap: wrap; align-items: flex-start; padding: 6px 4px; }
+.mesh-col { min-width: 210px; max-width: 340px; flex: 1 1 210px; }
+.mesh-col .btn-row { margin: 4px 0; gap: 5px; }
+.mesh-col .fld.slider { display: flex; align-items: center; gap: 6px; } .mesh-col .fld .fl { min-width: 64px; }
+.mesh-col .field.num { width: 64px; }
+.mod { border: 1px solid var(--line2); border-radius: var(--r); padding: 6px 8px; margin: 6px 0; background: var(--p2); }
+.mod-h { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
+@media (max-width: 980px) { .workspaces { max-width: 38vw; } }

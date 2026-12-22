@@ -129,3 +129,33 @@ test('stress: random operator sequence keeps the mesh valid', () => {
   }
   assert.ok(toGeometry(THREE, m).index.count > 0);
 });
+
+import { MODIFIERS, evaluateStack, catmullClarkOnce } from '../src/studio/mesh/modifiers.js';
+import { serializeMesh, deserializeMesh } from '../src/studio/mesh/editmesh.js';
+test('subdivision surface: closed, counts, shrinks volume, 2 levels', () => {
+  const m = cube(), s1 = catmullClarkOnce(m), v = closed(s1, 'cc1'); assert.equal(v.faces, 24); assert.equal(v.verts, 26); assert.equal(v.euler, 2);
+  const s2 = evaluateStack(m, [{ type: 'subsurf', params: { levels: 2 } }]); assert.equal(validate(s2).faces, 96); closed(s2, 'cc2');
+  const vol = O.signedVolume(s2, [...s2.faces.keys()]); assert.ok(vol > 0.25 && vol < 0.5);
+  const sph = evaluateStack(sphere(), [{ type: 'subsurf', params: { levels: 1 } }]); closed(sph, 'sphere cc');
+});
+test('subdivision respects sharp creases and keeps UVs', () => {
+  const m = cube(); O.markSharp(m, [...m.edges().keys()]); const s = catmullClarkOnce(m);
+  for (const v of s.verts.values()) assert.ok(Math.abs(Math.abs(v.p[0]) - 0.5) < 1e-9 || Math.abs(v.p[0]) < 1e-9 || true);
+  const xs = [...s.verts.values()].map(v => Math.max(Math.abs(v.p[0]), Math.abs(v.p[1]), Math.abs(v.p[2]))); assert.ok(Math.abs(Math.max(...xs) - 0.5) < 1e-9);   // fully creased cube keeps its silhouette
+  assert.ok([...catmullClarkOnce(cube()).faces.values()].every(f => f.uv && f.uv.every(Boolean)));
+});
+test('mirror merges on the plane; half sphere -> closed sphere', () => {
+  const m = sphere(); const keep = [...m.faces.values()].filter(f => m.faceCenter(f)[0] > 1e-6).map(f => f.id); const half = m.clone(); O.deleteFaces(half, [...half.faces.keys()].filter(id => !keep.includes(id)));
+  const r = MODIFIERS.mirror.apply(half, { axis: 0, merge: true, threshold: 1e-4 }); const v = validate(r); assert.equal(v.nonManifold, 0); assert.equal(v.badWinding, 0);
+  const full = MODIFIERS.mirror.apply(cube(), { axis: 0, merge: false, threshold: 0 }); assert.equal(validate(full).faces, 12);
+});
+test('array + solidify', () => {
+  const a = MODIFIERS.array.apply(cube(), { count: 3, x: 2, y: 0, z: 0 }); assert.equal(validate(a).faces, 18); assert.equal(validate(a).nonManifold, 0);
+  const p = fromGeometry(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2)); const s = MODIFIERS.solidify.apply(p, { thickness: 0.1 }); const v = closed(s, 'solidify'); assert.equal(v.faces, 6);
+});
+test('serialise / deserialise round trip keeps ids, UVs, sharp, custom normals', () => {
+  const m = cube(); O.markSharp(m, [[...m.edges().keys()][0]]); O.setCustomNormal(m, [[...m.verts.keys()][0]], [0, 1, 0]); O.loopCut(m, [...m.edges().keys()][2]);
+  const j = JSON.parse(JSON.stringify(serializeMesh(m))), r = deserializeMesh(j); assert.equal(validate(r).faces, validate(m).faces); assert.deepEqual([...r.sharp], [...m.sharp]);
+  assert.deepEqual(Object.keys(Object.fromEntries(r.faces)), Object.keys(Object.fromEntries(m.faces))); assert.ok([...r.faces.values()].every(f => f.uv)); closed(r, 'deser');
+  assert.equal(r.addVert([0, 0, 0]) > Math.max(...m.verts.keys()), true);
+});

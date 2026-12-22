@@ -6,6 +6,7 @@ import { Studio } from './core/studio.js';
 import { ProjectManager } from './io/project.js';
 import { Viewport } from './viewport/viewport.js';
 import { Shell } from './ui/shell.js';
+import { registerModeling } from './modeling/index.js';
 
 const $ = id => document.getElementById(id);
 
@@ -24,12 +25,13 @@ async function main() {
   const g = await initGraphics();                                      // binds the shared renderer to canvas#c
   const viewport = new Viewport(studio, $('vp'));
   shell.attach(viewport);
+  const edit = registerModeling({ studio, viewport, shell });
 
   $('studio').setAttribute('aria-busy', 'false');
   $('boot').remove();
   studio.report('info', `VYRA Studio ready · ${g.backend.toUpperCase()} · quality ${g.tier}`);
   viewport.frameAll();
-  window.VYRA_STUDIO = { studio, viewport, shell, project, gfx: g };   // debugging / test hook (same idea as window.VYRA in the game)
+  window.VYRA_STUDIO = { studio, viewport, shell, project, edit, gfx: g };   // debugging / test hook (same idea as window.VYRA in the game)
   await shell.offerRecovery();
 }
 

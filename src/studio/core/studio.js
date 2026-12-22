@@ -1,5 +1,6 @@
 import * as THREE from 'three/webgpu';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
+import { Registry } from '../framework/registry.js';
 import { Emitter } from './emitter.js';
 import { History } from './history.js';
 import {
@@ -23,6 +24,8 @@ export class Studio extends Emitter {
     this.root = new THREE.Group();
     this.root.name = 'Scene';
     this.history = new History(this);
+    this.registry = new Registry();                // extension points (workspaces, dock tabs, modifiers, object types…)
+    this.workspace = 'layout';
     this.selection = [];
     this.env = DEFAULT_ENV();
     this.settings = DEFAULT_SETTINGS();

@@ -29,6 +29,9 @@ export class Viewport {
     this.dirty = true;
     this.fps = 0; this._frames = 0; this._ft = performance.now();
     this.onContextMenu = null;
+    this.afterRender = [];                      // overlay hooks: fn() called after every rendered frame
+    this.onControls = [];                       // fn() called whenever the gizmo controls are (re)built
+    this.modeHandler = null;                    // active edit mode (e.g. mesh edit): { ownsGizmo, pointerDown(e), pointerMove(e), pointerUp(e), tap(e) }
 
     this.raycaster = new THREE.Raycaster();
     this.raycaster.params.Line.threshold = 0.12;
@@ -105,6 +108,7 @@ export class Viewport {
     this._tcHelper = t.getHelper();
     this.scene.add(this._tcHelper);
     this.syncGizmo();
+    for (const f of this.onControls) f();
   }
   _rendererReplaced(r) {                         // after GPU device / context loss the canvas element is new
     this._makeControls();
@@ -132,6 +136,7 @@ export class Viewport {
   /** Attach the gizmo to the active object (or to a shared pivot for a multi-selection). */
   syncGizmo() {
     const s = this.studio, tc = this.tc;
+    if (this.modeHandler?.ownsGizmo) { this.modeHandler.syncGizmo?.(); return; }
     const objs = s.topSelected().filter(o => !s.isLocked(o));
     this._multi = null;
     const mode = { move: 'translate', rotate: 'rotate', scale: 'scale' }[s.tool];
@@ -275,20 +280,24 @@ export class Viewport {
     host.addEventListener('pointerdown', e => {
       if (!isCanvas(e)) return;
       this.canvas.focus({ preventScroll: true });
+      if (this.modeHandler?.pointerDown?.(e)) { this.orbit.enabled = false; this._claimed = e.pointerId; down = null; return; }
       down = { id: e.pointerId, x: e.clientX, y: e.clientY, type: e.pointerType, button: e.button, moved: false, multi: false, gizmo: !!this.tc.axis };
       clearTimeout(timer);
       if (e.pointerType === 'touch') timer = setTimeout(() => { if (down && !down.moved && !down.multi) { this._ctx(down.x, down.y); down = null; } }, LONG_PRESS_MS);
     }, true);
     host.addEventListener('pointermove', e => {
+      if (this._claimed === e.pointerId) { this.modeHandler?.pointerMove?.(e); return; }
       if (!down) return;
       if (e.pointerId !== down.id) { down.multi = true; clearTimeout(timer); return; }
       if (Math.hypot(e.clientX - down.x, e.clientY - down.y) > TAP_PX) { down.moved = true; clearTimeout(timer); }
     }, true);
     const up = e => {
       clearTimeout(timer);
+      if (this._claimed === e.pointerId) { this._claimed = null; this.orbit.enabled = true; this.modeHandler?.pointerUp?.(e); return; }
       const d = down; down = null;
       if (!d || e.pointerId !== d.id || !isCanvas(e)) return;
       if (d.moved || d.multi || d.gizmo || this.draggingGizmo || d.button !== 0) return;
+      if (this.modeHandler?.tap) { this.modeHandler.tap(e); return; }
       const hit = this.pick(e.clientX, e.clientY);
       if (hit) this.studio.select(hit, { toggle: e.shiftKey || e.ctrlKey || e.metaKey });
       else if (!(e.shiftKey || e.ctrlKey || e.metaKey)) this.studio.deselectAll();
@@ -302,6 +311,7 @@ export class Viewport {
     });
   }
   _ctx(x, y) {
+    if (this.modeHandler?.contextMenu) { this.modeHandler.contextMenu(x, y); return; }
     const hit = this.pick(x, y);
     if (hit && !this.studio.selection.includes(hit)) this.studio.select(hit);
     this.onContextMenu?.(x, y, hit);
@@ -451,7 +461,7 @@ export class Viewport {
       const m = solid ? this._solidMat : this._wireMat;
       s.root.traverse(o => { if (o.isMesh && o.visible) { swapped.push(o, o.material); o.material = m; } });
     }
-    try { this.renderer.render(this.scene, this.camera); }
+    try { this.renderer.render(this.scene, this.camera); for (const f of this.afterRender) f(); }
     finally { for (let i = 0; i < swapped.length; i += 2) swapped[i].material = swapped[i + 1]; }
     this._drawNav();
   }

@@ -7,8 +7,10 @@ export class Dock {
   constructor(studio, viewport, el, actions) {
     this.studio = studio; this.vp = viewport; this.el = el; this.actions = actions;
     this.tab = 'assets';
-    this.tabs = [['assets', 'Asset Browser'], ['history', 'Object History'], ['console', 'Console'], ['tool', 'Tool Settings']];
-    this.bar = h('div', { class: 'dock-tabs', role: 'tablist' }, this.tabs.map(([id, label]) => h('button', { class: 'tab', role: 'tab', type: 'button', text: label, dataset: { tab: id }, onclick: () => this.show(id) })));
+    this.builtin = [['assets', 'Asset Browser'], ['history', 'Object History'], ['console', 'Console'], ['tool', 'Tool Settings']];
+    this.bar = h('div', { class: 'dock-tabs', role: 'tablist' });
+    this.buildBar();
+    studio.registry.on('changed', k => k === 'dockTab' && this.buildBar());
     this.body = h('div', { class: 'dock-body', role: 'tabpanel' });
     this.collapseBtn = h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Collapse dock', title: 'Collapse / expand dock', onclick: () => actions.toggleDock() }, icon('chevron', 16));
     el.append(h('div', { class: 'dock-head' }, this.bar, h('span', { class: 'grow' }), this.collapseBtn), this.body);
@@ -19,6 +21,12 @@ export class Dock {
     studio.on('sceneReset', () => this.tab === 'tool' && this.render());   // NOT envChanged: re-rendering would cut a slider drag short
     this.show('assets');
   }
+  /** built-in tabs + tabs contributed through the extension registry (workspaces, tools, future systems) */
+  buildBar() {
+    clear(this.bar);
+    this.tabs = [...this.builtin, ...this.studio.registry.list('dockTab').map(t => [t.id, t.label])];
+    for (const [id, label] of this.tabs) this.bar.append(h('button', { class: 'tab' + (id === this.tab ? ' on' : ''), role: 'tab', 'aria-selected': String(id === this.tab), type: 'button', text: label, dataset: { tab: id }, onclick: () => this.show(id) }));
+  }
   show(id) {
     this.tab = id;
     this.bar.querySelectorAll('.tab').forEach(b => { const on = b.dataset.tab === id; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); });
@@ -26,7 +34,8 @@ export class Dock {
   }
   render() {
     clear(this.body);
-    ({ assets: () => this.assets(), history: () => this.history(), console: () => this.consoleTab(), tool: () => this.toolSettings() })[this.tab]();
+    const b = { assets: () => this.assets(), history: () => this.history(), console: () => this.consoleTab(), tool: () => this.toolSettings() }[this.tab];
+    if (b) b(); else this.studio.registry.get('dockTab', this.tab)?.render(this.body, { studio: this.studio, viewport: this.vp, dock: this });
   }
 
   assets() {
