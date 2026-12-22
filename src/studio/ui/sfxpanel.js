@@ -1,6 +1,6 @@
 /* SFX workspace UI: waveform + transport (main area), sound library + master (right), layer cards (dock). */
 import { h, icon, clear } from './dom.js';
-import { num, range2, select, text, section, btn } from './fxui.js';
+import { fileButtons, num, range2, select, text, section, btn } from './fxui.js';
 import { openMenu } from './menu.js';
 import { toast } from './dialogs.js';
 import { SFX_PRESETS, defaultSfx, defaultLayer, WAVES, NOISES, FILTERS, renderSfx } from '../fx/sfx.js';
@@ -56,7 +56,7 @@ export class SfxPanel {
     const r = this.right; clear(r); const f = this.snd, lib = this.lib;
     const presets = () => [{ label: 'Empty sound', run: () => lib.add('sound', defaultSfx()) }, { sep: true }, ...Object.keys(SFX_PRESETS).map(k => ({ label: k, run: () => lib.add('sound', SFX_PRESETS[k]()) }))];
     const ib = (ic, t, run, dis) => h('button', { class: 'icon-btn', type: 'button', title: t, 'aria-label': t, disabled: dis, onclick: run }, icon(ic, 16));
-    r.append(h('section', { class: 'panel' }, h('header', {}, h('b', { text: 'Sounds' }), h('span', { class: 'grow' }), ib('plus', 'New sound from preset', e => openMenu(presets(), e.currentTarget)), ib('copy', 'Duplicate sound', () => lib.duplicate('sound', f.id), !f), ib('trash', 'Delete sound', () => lib.remove('sound', f.id), !f)),
+    r.append(h('section', { class: 'panel' }, h('header', {}, h('b', { text: 'Sounds' }), h('span', { class: 'grow' }), ...fileButtons(lib, 'sound'), ib('plus', 'New sound from preset', e => openMenu(presets(), e.currentTarget)), ib('copy', 'Duplicate sound', () => lib.duplicate('sound', f.id), !f), ib('trash', 'Delete sound', () => lib.remove('sound', f.id), !f)),
       h('div', { class: 'fx-list' }, lib.sounds.length ? lib.sounds.map(s => h('button', { class: 'fx-item' + (s.id === f?.id ? ' on' : ''), type: 'button', onclick: () => lib.select('sound', s.id) }, icon('light', 15), h('span', { class: 'nm', text: s.name }), h('span', { class: 'dim', text: s.duration.toFixed(1) + 's' }))) : h('div', { class: 'note', text: 'No sounds yet.' }))));
     if (!f) return;
     r.append(h('section', { class: 'panel scroll' }, h('header', {}, h('b', { text: 'Master' })), h('div', { class: 'body pad' },

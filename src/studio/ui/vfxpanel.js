@@ -1,6 +1,6 @@
 /* VFX workspace UI: effect library, emitter stack, emitter properties (right panel) and playback + curves + gradient (dock). */
 import { h, icon, clear } from './dom.js';
-import { num, range2, vec3, select, check, text, section, btn, curveEditor, gradientEditor } from './fxui.js';
+import { fileButtons, num, range2, vec3, select, check, text, section, btn, curveEditor, gradientEditor } from './fxui.js';
 import { openMenu } from './menu.js';
 import { FX_PRESETS, defaultEffect, defaultEmitter, SHAPES, TEXTURES, BLENDS, uid } from '../fx/fxdoc.js';
 
@@ -33,7 +33,7 @@ export class VfxPanel {
     const del = h('button', { class: 'icon-btn', type: 'button', title: 'Delete effect', 'aria-label': 'Delete effect', disabled: !f, onclick: () => lib.remove('effect', f.id) }, icon('trash', 16));
     const list = h('div', { class: 'fx-list', role: 'listbox', 'aria-label': 'Effects' }, lib.effects.length ? lib.effects.map(e => h('button', { class: 'fx-item' + (e.id === f?.id ? ' on' : ''), type: 'button', role: 'option', 'aria-selected': String(e.id === f?.id), onclick: () => lib.select('effect', e.id) }, icon('light', 15), h('span', { class: 'nm', text: e.name }), h('span', { class: 'dim', text: `${e.emitters.length} em` })))
       : h('div', { class: 'note', text: 'No effects yet. Press + and pick a preset (Fire, Magic Burst, Heal Aura, Slash Hit…).' }));
-    r.append(h('section', { class: 'panel' }, h('header', {}, h('b', { text: 'Effects' }), h('span', { class: 'grow' }), add, dup, del), list));
+    r.append(h('section', { class: 'panel' }, h('header', {}, h('b', { text: 'Effects' }), h('span', { class: 'grow' }), ...fileButtons(lib, 'effect'), add, dup, del), list));
     if (!f) return;
     const em = this.emitter;
     const stack = h('div', { class: 'fx-list' }, f.emitters.map(e => h('div', { class: 'fx-item' + (e.id === em?.id ? ' on' : '') },

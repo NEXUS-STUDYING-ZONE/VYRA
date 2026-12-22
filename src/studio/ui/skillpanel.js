@@ -2,7 +2,7 @@
    A skill fires VFX, SFX, light flashes, camera shake, character animation clips and gameplay events from one timeline. */
 import * as THREE from 'three/webgpu';
 import { h, icon, clear } from './dom.js';
-import { num, select, text, vec3, section, btn } from './fxui.js';
+import { fileButtons, num, select, text, vec3, section, btn } from './fxui.js';
 import { openMenu } from './menu.js';
 import { SKILL_PRESETS, defaultSkill, defaultTrack, defaultClip, TRACK_TYPES, TRACK_COLORS, SkillPlayer, shakeAt, validateSkill } from '../fx/skill.js';
 import { playSfx } from '../fx/runtime.js';
@@ -74,7 +74,7 @@ export class SkillPanel {
     const r = this.right; clear(r); const f = this.skill, lib = this.lib;
     const presets = () => [{ label: 'Empty skill', run: () => lib.add('skill', defaultSkill()) }, { sep: true }, ...Object.keys(SKILL_PRESETS).map(k => ({ label: k, run: () => lib.add('skill', SKILL_PRESETS[k]()) }))];
     const ib = (ic, t, run, dis) => h('button', { class: 'icon-btn', type: 'button', title: t, 'aria-label': t, disabled: dis, onclick: run }, icon(ic, 16));
-    r.append(h('section', { class: 'panel' }, h('header', {}, h('b', { text: 'Skills' }), h('span', { class: 'grow' }), ib('plus', 'New skill from preset', e => openMenu(presets(), e.currentTarget)), ib('copy', 'Duplicate skill', () => lib.duplicate('skill', f.id), !f), ib('trash', 'Delete skill', () => lib.remove('skill', f.id), !f)),
+    r.append(h('section', { class: 'panel' }, h('header', {}, h('b', { text: 'Skills' }), h('span', { class: 'grow' }), ...fileButtons(lib, 'skill'), ib('plus', 'New skill from preset', e => openMenu(presets(), e.currentTarget)), ib('copy', 'Duplicate skill', () => lib.duplicate('skill', f.id), !f), ib('trash', 'Delete skill', () => lib.remove('skill', f.id), !f)),
       h('div', { class: 'fx-list' }, lib.skills.length ? lib.skills.map(s => h('button', { class: 'fx-item' + (s.id === f?.id ? ' on' : ''), type: 'button', onclick: () => lib.select('skill', s.id) }, icon('light', 15), h('span', { class: 'nm', text: s.name }), h('span', { class: 'dim', text: s.duration.toFixed(1) + 's' }))) : h('div', { class: 'note', text: 'No skills yet. Press + and pick "Fireball" for a full example (animation, VFX, SFX, light, shake, gameplay event).' }))));
     if (!f) return;
     const errs = validateSkill(f);

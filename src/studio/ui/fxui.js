@@ -92,3 +92,19 @@ export function gradientEditor(label, get, set) {
   bar.addEventListener('pointerdown', e => { const r = bar.getBoundingClientRect(), t = clamp((e.clientX - r.left) / r.width); mut(g => { const prev = [...g].reverse().find(s => s.t <= t) || g[0]; g.push({ t, c: [...prev.c], a: prev.a }); }, 'Add gradient stop'); });
   render(); return box;
 }
+
+/** Export / Import buttons for one FX kind ('effect' | 'sound' | 'skill'): plain JSON files the game or a teammate can load. Invalid files are rejected with the reason. */
+import { icon } from './dom.js';
+import { toast } from './dialogs.js';
+export function fileButtons(lib, kind) {
+  const input = h('input', { type: 'file', accept: '.json,application/json', hidden: true });
+  input.addEventListener('change', async () => {
+    const f = input.files[0]; input.value = ''; if (!f) return;
+    try { const d = JSON.parse(await f.text()); const doc = lib.add(kind, d, 'Import'); toast(`Imported ${doc.name}`, 'ok'); } catch (e) { toast(`Import failed: ${e.message}`, 'error', 5000); }
+  });
+  const ex = h('button', { class: 'icon-btn', type: 'button', title: `Export ${kind} as JSON`, 'aria-label': `Export ${kind}`, disabled: !lib.current(kind), onclick: () => {
+    const d = lib.current(kind); if (!d) return; const a = h('a', { href: URL.createObjectURL(new Blob([JSON.stringify(d, null, 1)], { type: 'application/json' })), download: `${d.name.replace(/[^\w\- ]+/g, '').trim() || kind}.${kind}.json` });
+    document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast(`Exported ${a.download}`, 'ok'); } }, icon('export', 16));
+  const im = h('button', { class: 'icon-btn', type: 'button', title: `Import ${kind} JSON`, 'aria-label': `Import ${kind}`, onclick: () => input.click() }, icon('import', 16));
+  return [im, ex, input];
+}

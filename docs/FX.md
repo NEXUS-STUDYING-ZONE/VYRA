@@ -32,6 +32,6 @@ VFX: add preset, particles render with gradient, edit number + undo/redo, add cu
 ## NOT verified / not built (next steps)
 - Real audio output (headless has no speaker); touch input; WebGPU backend; layout below 980 px (Panels drawer exists, untested).
 - Skill `anim` clips only play clips that exist on an object in the scene (character GLB). No in-Studio retargeting yet.
-- No per-document **export to file / import** buttons yet (data lives in the project JSON; use `project` CLI or copy `fx` from it). The game does not load skills yet — a small `SkillPlayer` + `FxInstance` wiring in the game is the missing piece (do not import Studio UI code into the game; use `src/studio/fx/*` only).
+- Per-document Export/Import JSON buttons exist in the VFX, SFX and Skill panels (invalid files are rejected with the reason). The game does not load skills yet — a small `SkillPlayer` + `FxInstance` wiring in the game is the missing piece (do not import Studio UI code into the game; use `src/studio/fx/*` only).
 - VFX: no mesh particles, trails/ribbons, sub-emitters, collision, soft particles (depth fade), or sprite-sheet textures (sprites are procedural). SFX: no sample import, no spectrum view. Skill: no camera-path track, no snapping/zoom-to-fit, no copy/paste of clips.
 - Reordering of tracks / emitters by drag.
