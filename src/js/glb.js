@@ -40,7 +40,7 @@ function ueRig(model,wrap,k,opt){opt=opt||{};
           dark=new THREE.MeshStandardNodeMaterial({color:0x2a2220,metalness:.2,roughness:.7}),
           brass=new THREE.MeshStandardNodeMaterial({color:0x9a7b3a,metalness:.8,roughness:.4}),
           wood=new THREE.MeshStandardNodeMaterial({color:0x4a3322,metalness:0,roughness:.8});
-    const sword=new THREE.Group();swordAsset().then(o=>{if(o)sword.add(o.clone(true))});   /* modelled in tools/make-sword.mjs with the Studio mesh core */
+    const sword=new THREE.Group();   /* the weapon itself is chosen in applyGear() (gear menu) */
     const shield=new THREE.Group();
     const face=new THREE.Mesh(new THREE.CylinderGeometry(.3,.3,.035,28),wood);face.rotation.x=Math.PI/2;
     const rim=new THREE.Mesh(new THREE.TorusGeometry(.3,.02,8,28),steel);
@@ -49,11 +49,12 @@ function ueRig(model,wrap,k,opt){opt=opt||{};
     const inv=1/k;
     /* sword */
     {const hq=charQ(hdR),bladeL=new THREE.Vector3(0,.35,1).normalize().applyQuaternion(hq.clone().invert());
-     const g=new THREE.Group();g.scale.setScalar(inv);g.quaternion.setFromUnitVectors(Y,bladeL);g.add(sword);hdR.add(g)}
+     const g=new THREE.Group();g.scale.setScalar(inv);g.quaternion.setFromUnitVectors(Y,bladeL);g.add(sword);hdR.add(g);if(opt.holder)opt.holder.sword=sword}
     /* shield: face normal (+Z of the shield) outward, centred slightly forward of the forearm */
     {const fq=charQ(laL),n=new THREE.Vector3(sL,0,.25).normalize().applyQuaternion(fq.clone().invert());
      const g=new THREE.Group();g.scale.setScalar(inv);g.quaternion.setFromUnitVectors(Z,n);g.add(shield);
-     const len=new THREE.Vector3();hdL.getWorldPosition(len);laL.worldToLocal(len);g.position.copy(len.multiplyScalar(.45));laL.add(g)}
+     const len=new THREE.Vector3();hdL.getWorldPosition(len);laL.worldToLocal(len);g.position.copy(len.multiplyScalar(.45));laL.add(g);if(opt.holder)opt.holder.shield=g}
+    if(opt.holder&&opt.holder.ready)opt.holder.ready();
   }
   let phase=0,gW=0,propsReady=false;
   return function(dt,speed,t){
@@ -134,7 +135,7 @@ function adoptGLTF(gltf,opts){opts=opts||{};
     if(o.material)o.material=enhanceCharacterMaterial(o.material);   /* see visual.js */
     if(/Hair|Eyes|Eyebrows/.test(o.name)&&o.material){o.material.polygonOffset=true;o.material.polygonOffsetFactor=-2;o.material.polygonOffsetUnits=-2}}});
   let tick=null;
-  const loco=ueRig(m,wrap,k,{roll:rollG,props:!!opts.props});
+  const holder={},loco=ueRig(m,wrap,k,{roll:rollG,props:!!opts.props,holder});
   if(gltf.animations&&gltf.animations.length){
     const mx=new THREE.AnimationMixer(m),acts={};
     gltf.animations.forEach(a=>{const n=a.name.toLowerCase();if(/idle|stand|breath/.test(n))acts.idle=mx.clipAction(a);else if(/walk|run/.test(n)&&!acts.walk)acts.walk=mx.clipAction(a)});
@@ -143,8 +144,50 @@ function adoptGLTF(gltf,opts){opts=opts||{};
     else tick=(dt,speed)=>{const want=speed>.5?(acts.walk||acts.idle||cur):(acts.idle||acts.walk||cur);
       if(want!==cur){want.reset().play();cur.crossFadeTo(want,.25,false);cur=want}mx.update(dt)};
   }else{tick=loco||function(){}}
-  return {root:wrap,update:tick||function(){}};
+  const ch={root:wrap,update:tick||function(){},model:m,gear:opts.props?holder:null};if(ch.gear)holder.ready=()=>applyGear(ch);
+  return ch;
 }
+
+/* ===== gear: outfits (armor.glb, tools/make-armor.mjs), weapon choice, shield ===== */
+const OUTFITS={none:'بدون',leather:'جلد',plate:'حديد',knight:'فارس'},WEAPONS={sword:'سيف الاستوديو',longsword:'السيف الطويل'};
+const GEAR={outfit:'knight',weapon:'sword',shield:true};
+try{const g=JSON.parse(localStorage.getItem('vyra.gear')||'{}');if(OUTFITS[g.outfit])GEAR.outfit=g.outfit;if(WEAPONS[g.weapon])GEAR.weapon=g.weapon;if(typeof g.shield==='boolean')GEAR.shield=g.shield}catch(_){}
+const assetCache={};
+function loadAsset(url,fix){return assetCache[url]||(assetCache[url]=fetch(url).then(r=>{if(!r.ok)throw new Error(url);return r.arrayBuffer()}).then(parseGLB).then(g=>{g.scene.traverse(o=>{if(o.isMesh){o.castShadow=true;if(fix)fix(o)}});return g.scene}).catch(e=>{console.warn('[gear]',e);return null}))}
+let curChar=null;
+function useChar(c){setCharacter(c);curChar=c;applyGear(c)}
+function weaponObject(id){
+  if(id==='longsword')return loadAsset('assets/longsword.glb').then(sc=>{if(!sc)return null;
+    /* the file has the blade at -Y and the grip near y=1.0: flip it so the blade points +Y and put the grip in the fist */
+    const inner=sc.clone(true);inner.position.y=-1.0;const w=new THREE.Group();w.rotation.z=Math.PI;w.add(inner);return w});
+  return loadAsset('assets/sword.glb',o=>{o.material=enhanceCharacterMaterial(o.material)}).then(sc=>sc&&sc.clone(true));
+}
+let weaponTok=0;
+function applyGear(ch){
+  ch=ch||curChar;if(!ch||!ch.gear)return;const h=ch.gear;
+  if(h.shield)h.shield.visible=GEAR.shield;
+  if(h.sword){const tok=++weaponTok;weaponObject(GEAR.weapon).then(o=>{if(tok!==weaponTok||!o)return;h.sword.clear();h.sword.add(o)})}
+  const showSet=()=>{for(const a of ch.armor)a.mesh.visible=a.sets.includes(GEAR.outfit)};
+  if(ch.armor){showSet();return}
+  if(GEAR.outfit==='none')return;
+  ch.armor=[];loadAsset('assets/armor.glb').then(sc=>{if(!sc)return;
+    const srcs=[];sc.traverse(o=>{if(o.isMesh&&o.name.includes('|'))srcs.push(o)});
+    for(const src of srcs){const [bone,,sets]=src.name.split('|'),b=ch.model.getObjectByName(bone);if(!b)continue;
+      const mesh=src.clone();mesh.frustumCulled=false;b.add(mesh);ch.armor.push({mesh,sets:sets.split(',')})}
+    showSet()});
+}
+function setGear(patch){Object.assign(GEAR,patch);try{localStorage.setItem('vyra.gear',JSON.stringify(GEAR))}catch(_){}applyGear(curChar);refreshGearUi()}
+let refreshGearUi=()=>{};
+(function buildGearUi(){
+  const menu=$('menu'),anchor=$('glb');if(!menu||!anchor)return;
+  const box=document.createElement('div');box.className='gear';box.setAttribute('role','group');box.setAttribute('aria-label','التجهيزات');
+  const row=(title,map,key)=>{const t=document.createElement('div');t.className='gear-t';t.textContent=title;box.appendChild(t);
+    return Object.entries(map).map(([id,label])=>{const b=document.createElement('button');b.type='button';b.className='mitem';b.textContent=label;b.onclick=()=>setGear({[key]:id});b.dataset.k=key;b.dataset.v=id;box.appendChild(b);return b})};
+  row('اللبس',OUTFITS,'outfit');row('السلاح',WEAPONS,'weapon');
+  const sh=document.createElement('button');sh.type='button';sh.className='mitem';sh.textContent='الدرع';sh.onclick=()=>setGear({shield:!GEAR.shield});sh.dataset.k='shield';box.appendChild(sh);
+  refreshGearUi=()=>{box.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.k==='shield'?GEAR.shield:GEAR[b.dataset.k]===b.dataset.v)))};
+  refreshGearUi();menu.insertBefore(box,anchor);
+})();
 const glbBtn=$('glb');
 async function fetchWithProgress(url,ms,onProgress){
   const ctl=new AbortController();let timer;const arm=()=>{clearTimeout(timer);timer=setTimeout(()=>ctl.abort(),ms)};arm();   /* idle timeout */
@@ -174,10 +217,10 @@ async function loadCharacter(id,onProgress){
 }
 async function loadDefaultCharacter(){
   loading.stage('character');loading.item('الشخصية: '+CHARS[charId].url);
-  try{setCharacter(await loadCharacter(charId,f=>loading.progress('character',f)))}
+  try{useChar(await loadCharacter(charId,f=>loading.progress('character',f)))}
   catch(e){
     console.warn('default character failed',e);
-    if(charId!=='classic'){try{charId='classic';setCharacter(await loadCharacter('classic'))}catch(e2){console.warn(e2)}}
+    if(charId!=='classic'){try{charId='classic';useChar(await loadCharacter('classic'))}catch(e2){console.warn(e2)}}
     loading.warn('تعذّر تحميل الشخصية الأصلية، تم استخدام شخصية بديلة.');
   }finally{loading.complete('character');refreshCharBtn()}
 }
@@ -187,7 +230,7 @@ async function switchCharacter(){
   if(switching)return;switching=true;
   const next=charId==='hero'?'classic':'hero';
   if(charBtn)charBtn.querySelector('.lbl').textContent='جارٍ التحميل…';
-  try{setCharacter(await loadCharacter(next));charId=next;try{localStorage.setItem('vyra.char',next)}catch(_){}}
+  try{useChar(await loadCharacter(next));charId=next;try{localStorage.setItem('vyra.char',next)}catch(_){}}
   catch(e){console.warn('character switch failed',e)}
   switching=false;refreshCharBtn();
 }
@@ -197,7 +240,7 @@ glbBtn.onclick=()=>$('glbIn').click();
 $('glbIn').onchange=async e=>{
   const f=e.target.files[0];if(!f)return;glbBtn.textContent='جارٍ التحميل…';
   try{const buf=await f.arrayBuffer();
-    new GLTFLoader().parse(buf,'',g=>{setCharacter(adoptGLTF(g,{props:true}));glbBtn.textContent='استبدال بـ GLB'},()=>{glbBtn.textContent='ملف غير صالح'})}
+    new GLTFLoader().parse(buf,'',g=>{useChar(adoptGLTF(g,{props:true}));glbBtn.textContent='استبدال بـ GLB'},()=>{glbBtn.textContent='ملف غير صالح'})}
   catch(_){glbBtn.textContent='تعذر التحميل'}
   e.target.value='';
 };

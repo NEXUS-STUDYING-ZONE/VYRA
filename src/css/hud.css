@@ -127,3 +127,10 @@ body:has(.boss:not([hidden])) .souls{display:none}
 }
 @media (max-width:400px){.act,.cam{--u:.7}#joy{width:116px;height:116px}}
 @media (prefers-reduced-motion:reduce){.hud,.bar i,.menu,#hurt,#death,.sbtn,[data-tip]::after{transition:none;animation:none}.sbtn:active,.ibtn:active{transform:none}}
+
+/* gear + skills lists in the menu */
+.gear,.skillist{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;padding:8px 0;border-top:1px solid rgba(242,242,239,.12)}
+.gear-t{grid-column:1/-1;font:600 12px/1.4 var(--ui,inherit);color:rgba(242,242,239,.6);padding-top:4px}
+.gear .mitem,.skillist .mitem{justify-content:center;text-align:center;min-height:44px}
+.gear .mitem[aria-pressed="true"]{border-color:var(--ember,#c98a3b);box-shadow:inset 0 0 0 1px var(--ember,#c98a3b);color:#fff}
+.skillist{grid-template-columns:1fr}
