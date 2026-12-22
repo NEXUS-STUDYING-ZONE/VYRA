@@ -246,3 +246,11 @@ body.gizmo-drag .right, body.gizmo-drag .topbar { pointer-events: none; }
 .clip .cl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .rz { position: absolute; right: 0; top: 0; bottom: 0; width: 7px; cursor: ew-resize; background: #0003; }
 .tl-head { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--sel); z-index: 5; pointer-events: none; margin-left: 0; }
 .warnline { color: var(--warn); font-size: 12px; } .btn.danger { color: var(--bad); }
+
+/* ---------- script panel ---------- */
+.scriptpanel { position: fixed; left: 8px; right: 8px; bottom: 8px; height: min(46vh, 380px); z-index: 80; background: var(--p1); border: 1px solid var(--line2); border-radius: 8px; box-shadow: 0 10px 40px #000a; display: flex; flex-direction: column; overflow: hidden; resize: vertical; }
+.sp-head { display: flex; align-items: center; gap: 6px; padding: 6px 8px; background: var(--p2); border-bottom: 1px solid var(--line); flex-wrap: wrap; } .sp-head .field { width: auto; }
+.sp-body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); } .compact .sp-body { grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; }
+.sp-ed { resize: none; border: 0; border-right: 1px solid var(--line); background: #14161a; color: #dfe6f2; padding: 10px; font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; tab-size: 4; outline: none; min-height: 0; }
+.sp-out { margin: 0; padding: 10px; overflow: auto; background: #101216; font: 12.5px/1.45 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; word-break: break-word; }
+.sp-line.err { color: var(--bad); } .sp-line.ok { color: var(--ok); } .sp-line.dim { color: var(--dim); }

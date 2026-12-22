@@ -108,3 +108,15 @@ test('FxLibrary: round trip through JSON; invalid docs are skipped, not fatal', 
   assert.equal(t.fx.current('effect').name, 'Magic Burst');
   assert.throws(() => t.fx.add('skill', { format: 'x' }));
 });
+
+import { getPath, setPath, mergePatch } from '../src/studio/script/paths.js';
+test('script paths: names, indexes, negatives, errors', () => {
+  const fx = FX_PRESETS.Fire();
+  assert.equal(getPath(fx, 'emitters.Flames.rate'), 60); assert.equal(getPath(fx, 'emitters.-1.name'), 'Embers');
+  setPath(fx, 'emitters.Embers.size', [0.1, 0.2]); assert.deepEqual(fx.emitters[1].size, [0.1, 0.2]);
+  setPath(fx, 'emitters.0.shape.radius', 0.9); assert.equal(fx.emitters[0].shape.radius, 0.9);
+  assert.throws(() => setPath(fx, 'emitters.Nope.rate', 1), /no item named "Nope"/); assert.throws(() => getPath(fx, 'emitters.9.rate'), /out of range/);
+  mergePatch(fx, { name: 'Hot', emitters: { Flames: { rate: 99, shape: { radius: 0.5 } } } });
+  assert.equal(fx.name, 'Hot'); assert.equal(fx.emitters[0].rate, 99); assert.equal(fx.emitters[0].shape.radius, 0.5); assert.equal(fx.emitters[0].shape.type, 'disc');
+  const sk = SKILL_PRESETS.Fireball(); assert.equal(getPath(sk, 'tracks.VFX.clips.0.ref'), 'Magic Burst');
+});
