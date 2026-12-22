@@ -13,16 +13,39 @@ let _id = 0;
 export const uid = p => `${p}${Date.now().toString(36)}${(_id++).toString(36)}`;
 const G = (...stops) => stops.map(([t, c, a]) => ({ t, c: hex(c), a }));
 
+
+export const ORIENTATIONS = ['camera', 'velocity', 'horizontal', 'vertical'];
+export const FLIP_LAYOUTS = ['none', '2x2', '4x4', '8x8'];
+export const FLIP_MODES = ['loop', 'oneshot', 'pingpong', 'random'];
+export const SHAPE_STYLES = ['volume', 'surface'];
+export const SHAPE_INOUT = ['outward', 'inward', 'both'];
+/** the v2 fields with their defaults; `over` may override any of them (and `blend` maps to lightEmission when not given) */
+function EMITTER_V2(over = {}) {
+  return {
+    lightEmission: over.lightEmission ?? ((over.blend || 'additive') === 'additive' ? 1 : 0),   // 0 = alpha blend, 1 = additive (Roblox LightEmission)
+    orientation: 'camera', squash: [[0, 0], [1, 0]], zOffset: 0, direction: [0, 1, 0],
+    acceleration: [0, 0, 0], velocityInheritance: 0, timeScale: 1, speedCurve: [[0, 1], [1, 1]], rateCurve: [[0, 1], [1, 1]],
+    flipbook: { layout: 'none', mode: 'loop', fps: [12, 12], startRandom: false, blendFrames: true },
+    noise: { strength: 0, frequency: 1 }, vortex: { strength: 0, axis: [0, 1, 0] }, attractor: { strength: 0, pos: [0, 2, 0], radius: 4 },
+    ground: { enabled: false, y: 0, bounce: 0.4, friction: 0.2, kill: false },
+    onDeath: { spawn: '', count: 1 },                                   // sub-emitter: name of another emitter in the same effect, bursts at the death position
+    ...pick(over, ['orientation', 'squash', 'zOffset', 'direction', 'acceleration', 'velocityInheritance', 'timeScale', 'speedCurve', 'rateCurve', 'flipbook', 'noise', 'vortex', 'attractor', 'ground', 'onDeath']),
+  };
+}
+const pick = (o, ks) => Object.fromEntries(ks.filter(k => k in o).map(k => [k, o[k]]));
+
 export const defaultEmitter = (over = {}) => ({
   id: uid('em'), name: 'Emitter', enabled: true,
   start: 0, duration: 1, loop: true, rate: 40, bursts: [],           // bursts:[{t,count}]
   maxParticles: 400, seed: 1, space: 'local',                        // local: moves with the effect, world: stays behind
-  shape: { type: 'cone', radius: 0.2, angle: 25, size: [1, 1, 1] },
+  shape: { type: 'cone', radius: 0.2, angle: 25, size: [1, 1, 1], style: 'volume', inout: 'outward', partial: 1 },
   life: [0.6, 1.2], speed: [1, 2.5], size: [0.15, 0.3], rotation: [0, 360], spin: [-90, 90],
   gravity: 0, drag: 0, turbulence: 0, stretch: 0,                    // stretch: velocity-aligned length (sparks, streaks)
   sizeCurve: [[0, 0.2], [0.15, 1], [1, 0]], alphaCurve: [[0, 0], [0.1, 1], [1, 0]],
   gradient: G([0, '#ffffff', 1], [1, '#ffffff', 1]), intensity: 1,
   texture: 'soft', blend: 'additive', ...over,
+  /* --- v2 (Roblox ParticleEmitter + Niagara-style modules). Every field optional in old files: normalizeEmitter fills defaults --- */
+  ...EMITTER_V2(over),
 });
 
 export const defaultEffect = (over = {}) => ({
@@ -73,8 +96,12 @@ export function validateEffect(fx) {
       const p = `emitter ${i} (${e.name})`;
       for (const k of ['life', 'speed', 'size', 'rotation', 'spin']) if (!isRange(e[k])) err.push(`${p}: ${k} must be [min,max]`);
       if (!SHAPES.includes(e.shape?.type)) err.push(`${p}: unknown shape`);
-      if (!TEXTURES.includes(e.texture)) err.push(`${p}: unknown texture`);
+      if (!TEXTURES.includes(e.texture) && !/^custom:/.test(e.texture)) err.push(`${p}: unknown texture`);
       if (!BLENDS.includes(e.blend)) err.push(`${p}: unknown blend`);
+      if (e.orientation && !ORIENTATIONS.includes(e.orientation)) err.push(`${p}: unknown orientation`);
+      if (e.flipbook && (!FLIP_LAYOUTS.includes(e.flipbook.layout) || !FLIP_MODES.includes(e.flipbook.mode))) err.push(`${p}: bad flipbook`);
+      if (e.onDeath?.spawn && !fx.emitters.some(x => x.name === e.onDeath.spawn)) err.push(`${p}: onDeath target "${e.onDeath.spawn}" not found`);
+      if (e.onDeath?.spawn === e.name) err.push(`${p}: onDeath cannot spawn itself`);
       if (!(e.maxParticles >= 1 && e.maxParticles <= 20000)) err.push(`${p}: maxParticles 1..20000`);
       if (!Array.isArray(e.gradient) || !e.gradient.length) err.push(`${p}: gradient needs at least one stop`);
     });
@@ -86,7 +113,8 @@ export function validateEffect(fx) {
 export function normalizeEffect(fx) {
   const base = defaultEffect();
   const out = { ...base, ...fx, format: FX_FORMAT, version: FX_VERSION };
-  out.emitters = (fx.emitters || []).map(e => ({ ...defaultEmitter(), ...e, shape: { ...defaultEmitter().shape, ...(e.shape || {}) } }));
+  out.emitters = (fx.emitters || []).map(e => { const d = defaultEmitter(e.lightEmission == null && e.blend ? { blend: e.blend } : {}); const m = { ...d, ...e, shape: { ...d.shape, ...(e.shape || {}) } };
+    for (const k of ['flipbook', 'noise', 'vortex', 'attractor', 'ground', 'onDeath']) m[k] = { ...d[k], ...(e[k] || {}) }; if (e.lightEmission == null) m.lightEmission = d.lightEmission; return m; });
   return out;
 }
 export const cloneEffect = fx => JSON.parse(JSON.stringify(fx));

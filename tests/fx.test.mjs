@@ -120,3 +120,41 @@ test('script paths: names, indexes, negatives, errors', () => {
   assert.equal(fx.name, 'Hot'); assert.equal(fx.emitters[0].rate, 99); assert.equal(fx.emitters[0].shape.radius, 0.5); assert.equal(fx.emitters[0].shape.type, 'disc');
   const sk = SKILL_PRESETS.Fireball(); assert.equal(getPath(sk, 'tracks.VFX.clips.0.ref'), 'Magic Burst');
 });
+
+import { defaultEmitter } from '../src/studio/fx/fxdoc.js';
+const burst = (o = {}) => defaultEmitter({ rate: 0, loop: false, bursts: [{ t: 0, count: 200 }], speed: [2, 2], life: [5, 5], maxParticles: 500, shape: { type: 'point', radius: 0, angle: 0, size: [1, 1, 1], style: 'volume', inout: 'outward', partial: 1 }, ...o });
+const mean = (a, off, n) => { let s = 0; for (let i = 0; i < n; i++) s += a[i * 3 + off]; return s / n; };
+test('v2: direction rotates the emission axis; cone follows it', () => {
+  const s = new ParticleSim(burst({ direction: [1, 0, 0], shape: { type: 'cone', radius: 0, angle: 10, size: [1, 1, 1], style: 'volume', inout: 'outward', partial: 1 } })); s.step(1 / 60, 0);
+  assert.ok(mean(s.vel, 0, s.count) > 1.9); assert.ok(Math.abs(mean(s.vel, 1, s.count)) < 0.3);
+  const dn = new ParticleSim(burst({ direction: [0, -1, 0], shape: { type: 'cone', radius: 0, angle: 10, size: [1, 1, 1], style: 'volume', inout: 'outward', partial: 1 } })); dn.step(1 / 60, 0); assert.ok(mean(dn.vel, 1, dn.count) < -1.9);
+});
+test('v2: sphere surface style puts every particle on the radius; inward flips velocity', () => {
+  const sh = { type: 'sphere', radius: 1, angle: 0, size: [1, 1, 1], style: 'surface', inout: 'inward', partial: 1 };
+  const s = new ParticleSim(burst({ shape: sh, speed: [0, 0] })); s.step(0, 0); for (let i = 0; i < s.count; i++) assert.ok(Math.abs(Math.hypot(s.pos[i * 3], s.pos[i * 3 + 1], s.pos[i * 3 + 2]) - 1) < 1e-4);
+  const v = new ParticleSim(burst({ shape: sh })); v.step(0, 0); for (let i = 0; i < 20; i++) { const d = v.pos[i * 3] * v.vel[i * 3] + v.pos[i * 3 + 1] * v.vel[i * 3 + 1] + v.pos[i * 3 + 2] * v.vel[i * 3 + 2]; assert.ok(d < 0); }
+});
+test('v2: acceleration, noise, vortex and attractor move particles; ground bounces and can kill', () => {
+  const fall = new ParticleSim(burst({ speed: [0, 0], acceleration: [0, -10, 0], ground: { enabled: true, y: -1, bounce: 0.5, friction: 0, kill: false } }));
+  for (let i = 0; i < 180; i++) fall.step(1 / 60, i / 60); assert.ok(mean(fall.pos, 1, fall.count) >= -1.001 && mean(fall.pos, 1, fall.count) < -0.5);
+  const dead = new ParticleSim(burst({ speed: [0, 0], acceleration: [0, -10, 0], ground: { enabled: true, y: -1, bounce: 0, friction: 0, kill: true } })); for (let i = 0; i < 180; i++) dead.step(1 / 60, i / 60); assert.equal(dead.count, 0);
+  const sw = new ParticleSim(burst({ speed: [0, 0], shape: { type: 'ring', radius: 1, angle: 0, size: [1, 1, 1], style: 'volume', inout: 'outward', partial: 1 }, vortex: { strength: 3, axis: [0, 1, 0] } })); sw.step(1 / 60, 0); sw.step(1 / 60, 0.02);
+  let tang = 0; for (let i = 0; i < sw.count; i++) tang += Math.abs(sw.pos[i * 3] * sw.vel[i * 3 + 2] - sw.pos[i * 3 + 2] * sw.vel[i * 3]); assert.ok(tang > 1);
+  const at = new ParticleSim(burst({ speed: [0, 0], attractor: { strength: 5, pos: [3, 0, 0], radius: 10 } })); for (let i = 0; i < 30; i++) at.step(1 / 60, i / 60); assert.ok(mean(at.pos, 0, at.count) > 0.05);
+  const nzp = new ParticleSim(burst({ speed: [0, 0], noise: { strength: 4, frequency: 1 } })); for (let i = 0; i < 30; i++) nzp.step(1 / 60, i / 60); let mv = 0; for (let i = 0; i < nzp.count; i++) mv += Math.abs(nzp.vel[i * 3]); assert.ok(mv > 0.1);
+});
+test('v2: sub-emitter spawns at death positions', () => {
+  const fx = defaultEffect({ duration: 3, loop: false, emitters: [
+    burst({ name: 'Rocket', bursts: [{ t: 0, count: 5 }], life: [0.3, 0.3], speed: [3, 3], onDeath: { spawn: 'Boom', count: 10 } }),
+    defaultEmitter({ name: 'Boom', rate: 0, bursts: [], loop: false, speed: [0, 0], life: [2, 2], maxParticles: 200 })] });
+  assert.deepEqual(validateEffect(fx), []); const sim = new EffectSim(fx); for (let i = 0; i < 40; i++) sim.step(1 / 60);
+  assert.equal(sim.sims[1].count, 50); assert.ok(validateEffect(defaultEffect({ emitters: [defaultEmitter({ name: 'A', onDeath: { spawn: 'Nope', count: 1 } })] })).some(e => /not found/.test(e)));
+});
+test('v2: rateCurve gates emission, flipbook frames advance, lightEmission premultiplies, old docs still load', () => {
+  const off = new ParticleSim(defaultEmitter({ rate: 100, rateCurve: [[0, 0], [1, 0]], maxParticles: 100 })); off.step(0.5, 0.2); assert.equal(off.count, 0);
+  const fb = new ParticleSim(defaultEmitter({ rate: 0, bursts: [{ t: 0, count: 1 }], life: [10, 10], speed: [0, 0], flipbook: { layout: '4x4', mode: 'loop', fps: [8, 8], startRandom: false, blendFrames: false } }));
+  const o = { c: [0, 0, 0, 1] }; fb.step(0.01, 0); fb.evalParticle(0, o); const f0 = o.frame; for (let i = 0; i < 30; i++) fb.step(1 / 60, 0.1); fb.evalParticle(0, o); assert.ok(o.frame > f0 && o.frame < 16 && Number.isInteger(o.frame));
+  const add = new ParticleSim(defaultEmitter({ lightEmission: 1, bursts: [{ t: 0, count: 1 }], rate: 0 })); add.step(0.2, 0); add.evalParticle(0, o); assert.equal(o.alpha, 0); assert.ok(o.r > 0);
+  const nrm = new ParticleSim(defaultEmitter({ lightEmission: 0, bursts: [{ t: 0, count: 1 }], rate: 0 })); nrm.step(0.2, 0); nrm.evalParticle(0, o); assert.ok(o.alpha > 0);
+  const legacy = normalizeEffect({ name: 'old', emitters: [{ name: 'e', blend: 'normal', rate: 5 }] }); assert.equal(legacy.emitters[0].lightEmission, 0); assert.deepEqual(validateEffect(legacy), []);
+});

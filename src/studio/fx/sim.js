@@ -1,106 +1,157 @@
 /* CPU particle simulation. No three.js / DOM: runs in Node (tests, batch tooling) and in the browser.
-   One ParticleSim per emitter. Structure-of-arrays, fixed capacity (maxParticles), deterministic via seed. */
+   One ParticleSim per emitter. Structure-of-arrays, fixed capacity (maxParticles), deterministic via seed.
+   Modules (Niagara-style, applied in this order each step): emission (rate x rateCurve, bursts, shape + direction) ->
+   forces (gravity, acceleration, noise, vortex, attractor) -> drag -> integrate (x speedCurve x timeScale) -> ground collision -> death events. */
 import { rng, sampleCurve, sampleGradient, clamp } from './curves.js';
 
 const D2R = Math.PI / 180;
+const FL = { none: 1, '2x2': 2, '4x4': 4, '8x8': 8 };
+
+/** rotation taking +Y to unit vector d (Rodrigues), written to a 3x3 row-major array */
+function basisFromY(d, m) {
+  const [x, y, z] = d, l = Math.hypot(x, y, z) || 1, dx = x / l, dy = y / l, dz = z / l;
+  if (dy > 0.9999) { m.set([1, 0, 0, 0, 1, 0, 0, 0, 1]); return m; }
+  if (dy < -0.9999) { m.set([1, 0, 0, 0, -1, 0, 0, 0, -1]); return m; }
+  const ax = dz, az = -dx, s = Math.hypot(ax, az), c = dy, k = (1 - c) / (s * s), ux = ax / s, uz = az / s;   // axis = Y x d, u.y = 0
+  m.set([c + ux * ux * (1 - c), -uz * s, ux * uz * (1 - c), uz * s, c, -ux * s, ux * uz * (1 - c), ux * s, c + uz * uz * (1 - c)]);
+  return m;
+}
+const nz = (x, y, z) => Math.sin(x * 1.7 + Math.sin(y * 2.3 + z)) * Math.cos(z * 1.3 + Math.sin(x * 0.9)) ;   // cheap smooth pseudo-noise in [-1,1]
 
 export class ParticleSim {
   constructor(em) { this.em = em; this.reset(); }
   reset() {
     const n = this.em.maxParticles;
-    this.cap = n; this.count = 0; this.time = 0; this.acc = 0; this.burstDone = new Set();
-    this.rand = rng(this.em.seed || 1);
+    this.cap = n; this.count = 0; this.time = 0; this.acc = 0; this.burstDone = new Set(); this.deaths = []; this.pending = 0;
+    this.rand = rng(this.em.seed || 1); this.basis = basisFromY(this.em.direction || [0, 1, 0], new Float32Array(9));
     this.pos = new Float32Array(n * 3); this.vel = new Float32Array(n * 3);
     this.age = new Float32Array(n); this.life = new Float32Array(n);
     this.size0 = new Float32Array(n); this.rot = new Float32Array(n); this.spin = new Float32Array(n); this.seed = new Float32Array(n);
+    this.frame0 = new Float32Array(n); this.fps = new Float32Array(n);
+    this.lastOrigin = null;
   }
 
-  /** emission position + direction for the emitter shape, in emitter-local space */
+  /** emission position + direction for the emitter shape, in emitter-local space (before the `direction` rotation) */
   shapePoint(out) {
-    const { shape: s } = this.em, r = this.rand;
-    const a = r() * Math.PI * 2, u = r() * 2 - 1, rr = Math.sqrt(r());
-    let px = 0, py = 0, pz = 0, dx = 0, dy = 1, dz = 0;
+    const { shape: s } = this.em, r = this.rand, partial = clamp(s.partial ?? 1, 0.01, 1);
+    const a = r() * Math.PI * 2 * partial, u = r() * 2 - 1, surf = s.style === 'surface', rr = surf ? 1 : Math.sqrt(r());
+    let px = 0, py = 0, pz = 0, dx = 0, dy = 1, dz = 0, radial = false;
     switch (s.type) {
       case 'sphere': case 'hemisphere': {
         const y = s.type === 'hemisphere' ? Math.abs(u) : u, q = Math.sqrt(1 - y * y);
-        dx = q * Math.cos(a); dy = y; dz = q * Math.sin(a);
-        const k = s.radius * Math.cbrt(r()); px = dx * k; py = dy * k; pz = dz * k; break; }
+        dx = q * Math.cos(a); dy = y; dz = q * Math.sin(a); const k = s.radius * (surf ? 1 : Math.cbrt(r())); px = dx * k; py = dy * k; pz = dz * k; radial = true; break; }
       case 'cone': {
         const ang = s.angle * D2R * Math.sqrt(r()), sa = Math.sin(ang);
-        dx = sa * Math.cos(a); dy = Math.cos(ang); dz = sa * Math.sin(a);
-        px = Math.cos(a) * s.radius * rr; pz = Math.sin(a) * s.radius * rr; break; }
-      case 'box': px = (r() - .5) * s.size[0]; py = (r() - .5) * s.size[1]; pz = (r() - .5) * s.size[2]; break;
+        dx = sa * Math.cos(a); dy = Math.cos(ang); dz = sa * Math.sin(a); px = Math.cos(a) * s.radius * rr; pz = Math.sin(a) * s.radius * rr; break; }
+      case 'box': { px = (r() - .5) * s.size[0]; py = (r() - .5) * s.size[1]; pz = (r() - .5) * s.size[2];
+        if (surf) { const f = Math.floor(r() * 3), sg = r() < .5 ? -.5 : .5; if (f === 0) px = sg * s.size[0]; else if (f === 1) py = sg * s.size[1]; else pz = sg * s.size[2]; } break; }
       case 'disc': px = Math.cos(a) * s.radius * rr; pz = Math.sin(a) * s.radius * rr; break;
       case 'ring': px = Math.cos(a) * s.radius; pz = Math.sin(a) * s.radius; dx = Math.cos(a); dy = 0; dz = Math.sin(a); break;
-      default: { const y = u, q = Math.sqrt(1 - y * y); dx = q * Math.cos(a); dy = y; dz = q * Math.sin(a); }   // point: random direction
+      default: { const q = Math.sqrt(1 - u * u); dx = q * Math.cos(a); dy = u; dz = q * Math.sin(a); radial = true; }
     }
+    if (radial && s.type !== 'point' && s.inout === 'inward') { dx = -dx; dy = -dy; dz = -dz; }
+    else if (radial && s.type !== 'point' && s.inout === 'both' && r() < 0.5) { dx = -dx; dy = -dy; dz = -dz; }
     out[0] = px; out[1] = py; out[2] = pz; out[3] = dx; out[4] = dy; out[5] = dz; return out;
   }
 
-  spawn(origin) {
+  spawn(origin, ownerVel = null, at = null) {
     if (this.count >= this.cap) return false;
-    const i = this.count++, e = this.em, r = this.rand, p = this._p || (this._p = new Float32Array(6));
+    const i = this.count++, e = this.em, r = this.rand, p = this._p || (this._p = new Float32Array(6)), B = this.basis;
     this.shapePoint(p);
-    const sp = r.range(e.speed[0], e.speed[1]), w = e.space === 'world' && origin;
-    this.pos[i * 3] = p[0] + (w ? origin[0] : 0); this.pos[i * 3 + 1] = p[1] + (w ? origin[1] : 0); this.pos[i * 3 + 2] = p[2] + (w ? origin[2] : 0);
-    this.vel[i * 3] = p[3] * sp; this.vel[i * 3 + 1] = p[4] * sp; this.vel[i * 3 + 2] = p[5] * sp;
+    const rot = (x, y, z, o) => { o[0] = B[0] * x + B[1] * y + B[2] * z; o[1] = B[3] * x + B[4] * y + B[5] * z; o[2] = B[6] * x + B[7] * y + B[8] * z; };
+    const P = this._q || (this._q = [0, 0, 0]), V = this._v || (this._v = [0, 0, 0]);
+    rot(p[0], p[1], p[2], P); rot(p[3], p[4], p[5], V);
+    const sp = r.range(e.speed[0], e.speed[1]), w = e.space === 'world' && origin, j = i * 3, inh = e.velocityInheritance || 0;
+    const ox = at ? at[0] : w ? origin[0] : 0, oy = at ? at[1] : w ? origin[1] : 0, oz = at ? at[2] : w ? origin[2] : 0;
+    this.pos[j] = P[0] + ox; this.pos[j + 1] = P[1] + oy; this.pos[j + 2] = P[2] + oz;
+    this.vel[j] = V[0] * sp + (ownerVel ? ownerVel[0] * inh : 0); this.vel[j + 1] = V[1] * sp + (ownerVel ? ownerVel[1] * inh : 0); this.vel[j + 2] = V[2] * sp + (ownerVel ? ownerVel[2] * inh : 0);
     this.age[i] = 0; this.life[i] = Math.max(1e-3, r.range(e.life[0], e.life[1]));
     this.size0[i] = r.range(e.size[0], e.size[1]); this.rot[i] = r.range(e.rotation[0], e.rotation[1]) * D2R; this.spin[i] = r.range(e.spin[0], e.spin[1]) * D2R; this.seed[i] = r();
+    const fb = e.flipbook, N = (FL[fb?.layout] || 1) ** 2; this.frame0[i] = fb?.startRandom ? Math.floor(r() * N) : 0; this.fps[i] = fb ? r.range(fb.fps[0], fb.fps[1]) : 0;
     return true;
   }
   kill(i) {                                               // swap-remove keeps arrays dense
     const l = --this.count; if (i === l) return;
     for (const a of [this.pos, this.vel]) { a[i * 3] = a[l * 3]; a[i * 3 + 1] = a[l * 3 + 1]; a[i * 3 + 2] = a[l * 3 + 2]; }
-    for (const a of [this.age, this.life, this.size0, this.rot, this.spin, this.seed]) a[i] = a[l];
+    for (const a of [this.age, this.life, this.size0, this.rot, this.spin, this.seed, this.frame0, this.fps]) a[i] = a[l];
   }
 
-  /** advance by dt seconds. `t` is the time inside the effect (for start/duration/bursts); origin only matters for world space */
+  /** advance by dt seconds. `effectTime` is the time inside the effect (start/duration/bursts); origin = emitter world position (world space + sub-emitters) */
   step(dt, effectTime = this.time + dt, origin = null) {
     const e = this.em; this.time += dt;
+    let ownerVel = null;
+    if (origin) { if (this.lastOrigin && dt > 0) ownerVel = [(origin[0] - this.lastOrigin[0]) / dt, (origin[1] - this.lastOrigin[1]) / dt, (origin[2] - this.lastOrigin[2]) / dt]; this.lastOrigin = [origin[0], origin[1], origin[2]]; }
     const active = e.enabled && effectTime >= e.start && (e.loop || effectTime <= e.start + e.duration);
     if (active) {
-      this.acc += e.rate * dt;
-      while (this.acc >= 1) { this.acc -= 1; this.spawn(origin); }
-      e.bursts.forEach((b, bi) => { const key = bi; if (effectTime >= e.start + b.t && !this.burstDone.has(key)) { this.burstDone.add(key); for (let k = 0; k < b.count; k++) this.spawn(origin); } });
+      const ph = e.duration > 0 ? clamp((effectTime - e.start) / e.duration) : 0;
+      this.acc += e.rate * sampleCurve(e.rateCurve || [[0, 1]], ph) * dt;
+      while (this.acc >= 1) { this.acc -= 1; this.spawn(origin, ownerVel); }
+      e.bursts.forEach((b, bi) => { if (effectTime >= e.start + b.t && !this.burstDone.has(bi)) { this.burstDone.add(bi); for (let k = 0; k < b.count; k++) this.spawn(origin, ownerVel); } });
     }
-    const drag = Math.max(0, 1 - e.drag * dt), g = e.gravity * dt, tu = e.turbulence;
+    while (this.pending > 0) { this.pending--; this.spawn(origin, ownerVel, this._at?.shift()); }   // sub-emitter requests from another emitter
+    const sdt = dt * (e.timeScale ?? 1), drag = Math.max(0, 1 - e.drag * sdt), g = e.gravity * sdt, tu = e.turbulence, ac = e.acceleration || [0, 0, 0];
+    const nzs = e.noise?.strength || 0, nzf = e.noise?.frequency || 1, vs = e.vortex?.strength || 0, at = e.attractor, gr = e.ground, hasDeath = !!e.onDeath?.spawn;
+    const vax = e.vortex?.axis || [0, 1, 0], vl = Math.hypot(vax[0], vax[1], vax[2]) || 1, vn = [vax[0] / vl, vax[1] / vl, vax[2] / vl];
     for (let i = 0; i < this.count; i++) {
-      this.age[i] += dt;
-      if (this.age[i] >= this.life[i]) { this.kill(i); i--; continue; }
-      const j = i * 3;
-      if (tu) {                                            // cheap divergence-free-ish wobble, per-particle phase
+      this.age[i] += sdt; const j = i * 3, k = this.age[i] / this.life[i];
+      if (k >= 1) { if (hasDeath) this.deaths.push(this.pos[j], this.pos[j + 1], this.pos[j + 2]); this.kill(i); i--; continue; }
+      if (tu) {
         const ph = this.seed[i] * 6.2831 + this.age[i] * 3;
-        this.vel[j] += Math.sin(ph * 1.3) * tu * dt * 4; this.vel[j + 2] += Math.cos(ph * 0.9) * tu * dt * 4; this.vel[j + 1] += Math.sin(ph * 0.7) * tu * dt * 2;
+        this.vel[j] += Math.sin(ph * 1.3) * tu * sdt * 4; this.vel[j + 2] += Math.cos(ph * 0.9) * tu * sdt * 4; this.vel[j + 1] += Math.sin(ph * 0.7) * tu * sdt * 2;
       }
-      this.vel[j + 1] -= g;
+      if (nzs) { const x = this.pos[j] * nzf, y = this.pos[j + 1] * nzf, z = this.pos[j + 2] * nzf, t = this.time * 0.7;
+        this.vel[j] += nz(y + t, z, x) * nzs * sdt; this.vel[j + 1] += nz(z, x + t, y) * nzs * sdt; this.vel[j + 2] += nz(x, y, z + t) * nzs * sdt; }
+      if (vs) { const rx = this.pos[j], ry = this.pos[j + 1], rz = this.pos[j + 2];        // tangent = axis x r
+        this.vel[j] += (vn[1] * rz - vn[2] * ry) * vs * sdt; this.vel[j + 1] += (vn[2] * rx - vn[0] * rz) * vs * sdt; this.vel[j + 2] += (vn[0] * ry - vn[1] * rx) * vs * sdt; }
+      if (at && at.strength) { const dx = at.pos[0] - this.pos[j], dy = at.pos[1] - this.pos[j + 1], dz = at.pos[2] - this.pos[j + 2], d = Math.hypot(dx, dy, dz);
+        if (d < at.radius && d > 1e-4) { const f = at.strength * (1 - d / at.radius) * sdt / d; this.vel[j] += dx * f; this.vel[j + 1] += dy * f; this.vel[j + 2] += dz * f; } }
+      this.vel[j] += ac[0] * sdt; this.vel[j + 1] += ac[1] * sdt - g; this.vel[j + 2] += ac[2] * sdt;
       this.vel[j] *= drag; this.vel[j + 1] *= drag; this.vel[j + 2] *= drag;
-      this.pos[j] += this.vel[j] * dt; this.pos[j + 1] += this.vel[j + 1] * dt; this.pos[j + 2] += this.vel[j + 2] * dt;
-      this.rot[i] += this.spin[i] * dt;
+      const sc = sampleCurve(e.speedCurve || [[0, 1]], k) * sdt;
+      this.pos[j] += this.vel[j] * sc; this.pos[j + 1] += this.vel[j + 1] * sc; this.pos[j + 2] += this.vel[j + 2] * sc;
+      if (gr?.enabled && this.pos[j + 1] < gr.y) {
+        if (gr.kill) { if (hasDeath) this.deaths.push(this.pos[j], gr.y, this.pos[j + 2]); this.kill(i); i--; continue; }
+        this.pos[j + 1] = gr.y; this.vel[j + 1] = Math.abs(this.vel[j + 1]) * gr.bounce; this.vel[j] *= 1 - gr.friction; this.vel[j + 2] *= 1 - gr.friction;
+      }
+      this.rot[i] += this.spin[i] * sdt;
     }
     return this.count;
   }
 
-  /** is this emitter finished (non-looping, past its duration, no live particles)? */
   get done() { const e = this.em; return !e.loop && this.count === 0 && this.time > e.start + e.duration + 0.01; }
 
-  /** per-particle render values: size, rgb (premultiplied by alpha*intensity for additive) -> out arrays */
+  /** per-particle render values -> out: width/height (size + squash + stretch handled by renderer), premultiplied rgb, alpha, flipbook frame */
   evalParticle(i, out) {
     const e = this.em, k = clamp(this.age[i] / this.life[i]);
-    const s = this.size0[i] * sampleCurve(e.sizeCurve, k), a = sampleCurve(e.alphaCurve, k);
+    const s = this.size0[i] * sampleCurve(e.sizeCurve, k), a = sampleCurve(e.alphaCurve, k), sq = e.squash ? sampleCurve(e.squash, k) : 0;
     sampleGradient(e.gradient, k, out.c);
-    const m = e.blend === 'additive' ? a * out.c[3] * e.intensity : 1;
-    out.size = s; out.alpha = a * out.c[3]; out.r = out.c[0] * m; out.g = out.c[1] * m; out.b = out.c[2] * m; return out;
+    out.w = sq < 0 ? s * (1 - sq) : s; out.h = sq > 0 ? s * (1 + sq) : s; out.size = s;
+    const le = clamp(e.lightEmission ?? (e.blend === 'additive' ? 1 : 0)), al = a * out.c[3];
+    const m = al * e.intensity;                                      // premultiplied colour: additive part comes from lightEmission, alpha-blend part from (1-le)
+    out.alpha = al * (1 - le); out.r = out.c[0] * m; out.g = out.c[1] * m; out.b = out.c[2] * m;
+    const fb = e.flipbook, N = (FL[fb?.layout] || 1) ** 2; let f = 0;
+    if (N > 1) {
+      const t = this.age[i] * this.fps[i];
+      f = fb.mode === 'oneshot' ? Math.min(N - 1e-3, k * N) : fb.mode === 'pingpong' ? (() => { const c = (this.frame0[i] + t) % (2 * (N - 1) || 1); return c < N ? c : 2 * (N - 1) - c; })() : fb.mode === 'random' ? this.frame0[i] : (this.frame0[i] + t) % N;
+      if (!fb.blendFrames) f = Math.floor(f);
+    }
+    out.frame = f; return out;
   }
 }
 
-/** a whole effect: one sim per emitter + a clock; loops or reports done */
+/** a whole effect: one sim per emitter + a clock; loops or reports done; routes onDeath sub-emitter spawns */
 export class EffectSim {
-  constructor(fx) { this.fx = fx; this.sims = fx.emitters.map(e => new ParticleSim(e)); this.time = 0; this.playing = true; }
+  constructor(fx) { this.fx = fx; this.sims = fx.emitters.map(e => new ParticleSim(e)); this.time = 0; this.playing = true; this.byName = new Map(this.sims.map(s => [s.em.name, s])); }
   reset() { this.time = 0; this.sims.forEach(s => s.reset()); }
   step(dt, origin = null) {
     if (!this.playing) return;
     this.time += dt;
     for (const s of this.sims) s.step(dt, this.time, origin);
+    for (const s of this.sims) {                           // deaths -> sub-emitters (spawned next step, positions in the target's space = same space)
+      if (!s.deaths.length) continue; const tgt = this.byName.get(s.em.onDeath?.spawn), n = s.em.onDeath?.count || 1;
+      if (tgt && tgt !== s) { tgt._at = tgt._at || []; for (let i = 0; i < s.deaths.length; i += 3) for (let c = 0; c < n && tgt.pending + 1 <= tgt.cap; c++) { tgt._at.push([s.deaths[i], s.deaths[i + 1], s.deaths[i + 2]]); tgt.pending++; } }
+      s.deaths.length = 0;
+    }
     if (this.fx.loop && this.time > this.fx.duration) { this.time -= this.fx.duration; this.sims.forEach(s => { s.burstDone.clear(); s.time = s.em.start; }); }
   }
   get done() { return !this.fx.loop && this.time > this.fx.duration && this.sims.every(s => s.count === 0); }
