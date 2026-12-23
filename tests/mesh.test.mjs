@@ -159,3 +159,20 @@ test('serialise / deserialise round trip keeps ids, UVs, sharp, custom normals',
   assert.deepEqual(Object.keys(Object.fromEntries(r.faces)), Object.keys(Object.fromEntries(m.faces))); assert.ok([...r.faces.values()].every(f => f.uv)); closed(r, 'deser');
   assert.equal(r.addVert([0, 0, 0]) > Math.max(...m.verts.keys()), true);
 });
+
+test('bevel clamps overlap on thin slices (no self-intersection / geometry outside the original bounds)', () => {
+  const m = cube(); O.loopCut(m, [...m.edges().values()].find(e => Math.abs(m.P(e.a)[1] - m.P(e.b)[1]) > 0.9).key, { cuts: 3 });
+  O.knifeCut(m, { point: [0, 0.03, 0], normal: [0.02, 1, 0.03] }); O.bevelEdges(m, [...m.edges().keys()], { width: 0.5, segments: 2 });
+  const v = closed(m, 'clamped bevel'); assert.equal(v.euler, 2);
+  for (const vert of m.verts.values()) for (let i = 0; i < 3; i++) assert.ok(Math.abs(vert.p[i]) <= 0.5 + 1e-9, 'vertex escaped the original cube');
+  const vol = O.signedVolume(m, [...m.faces.keys()]); assert.ok(vol > 0.2 && vol < 1);
+});
+
+test('bevel skips flat (coplanar) edges and never creates zero-area faces', () => {
+  const m = cube(); O.loopCut(m, [...m.edges().values()].find(e => Math.abs(m.P(e.a)[1] - m.P(e.b)[1]) > 0.9).key, { cuts: 3 });
+  O.knifeCut(m, { point: [0, 0.03, 0], normal: [0.02, 1, 0.03] }); const before = m.faces.size;
+  O.bevelEdges(m, [...m.edges().keys()], { width: 0.08 }); closed(m, 'bevel with flat edges');
+  assert.equal([...m.faces.values()].filter(f => m.faceArea(f) < 1e-10).length, 0);
+  const flatOnly = cube(); O.loopCut(flatOnly, [...flatOnly.edges().keys()][0]); const ringKeys = [...flatOnly.edges().values()].filter(e => flatOnly.edgesOfVert(e.a).length === 4 && flatOnly.edgesOfVert(e.b).length === 4).map(e => e.key);
+  assert.equal(O.bevelEdges(flatOnly, ringKeys, { width: 0.05 }).faces.length, 0);       // nothing to do: all flat
+});

@@ -60,7 +60,7 @@ export class MeshEditMode {
     if (this.obj) return true;
     if (!isEditable(obj)) { this.studio.report('warn', obj?.isSkinnedMesh ? 'Skinned meshes cannot be edited yet (it would break the skin weights).' : 'Select a mesh object to edit.'); return false; }
     this.obj = obj; this.mesh = getBase(obj); this.sel = new MeshSelection('vert'); this.subtool = null;
-    this.studio.mode = 'edit'; this.vp.modeHandler = this; this.cv.style.display = 'block';
+    this.vp.scene.add(this.pivot); this.studio.mode = 'edit'; this.vp.modeHandler = this; this.cv.style.display = 'block';
     if (['select'].includes(this.studio.tool)) this.studio.setTool('move');
     this.vp.syncGizmo(); this.vp.invalidate(); this.studio.emit('modeChanged'); this.studio.emit('meshEdit');
     return true;
@@ -69,7 +69,7 @@ export class MeshEditMode {
     if (!this.obj) return;
     this.obj = null; this.mesh = null; this.drag = null; this.subtool = null;
     this.studio.mode = 'object'; this.vp.modeHandler = null; this.cv.style.display = 'none';
-    this.vp.tc.detach(); this.vp.syncGizmo(); this.vp.invalidate(); this.studio.emit('modeChanged'); this.studio.emit('meshEdit');
+    this.vp.tc.detach(); this.vp.scene.remove(this.pivot); this.vp.syncGizmo(); this.vp.invalidate(); this.studio.emit('modeChanged'); this.studio.emit('meshEdit');
   }
   toggle() { this.obj ? this.exit() : this.enter(); }
   setSubtool(t) { this.subtool = this.subtool === t ? null : t; this.gesture = null; this.hover = null; this.vp.syncGizmo(); this.vp.invalidate(); this.studio.emit('meshEdit'); }
@@ -219,7 +219,7 @@ export class MeshEditMode {
     return inside;
   }
   rayAt(x, y) {
-    const r = this.vp.canvas.getBoundingClientRect(); const rc = this.vp.raycaster; rc.setFromCamera(new THREE.Vector2((x / this.W) * 2 - 1, -(y / this.H) * 2 + 1), this.vp.camera); return rc.ray;
+    const r = this.vp.canvas.getBoundingClientRect(); const rc = this.vp.raycaster; rc.setFromCamera(new THREE.Vector2((x / this.W) * 2 - 1, -(y / this.H) * 2 + 1), this.vp.camera); return rc.ray.clone();
   }
   faceDepthAt(x, y) {                       // view depth of the nearest front face under the pixel (Infinity if none)
     const ray = this.rayAt(x, y), best = { d: Infinity, id: null };

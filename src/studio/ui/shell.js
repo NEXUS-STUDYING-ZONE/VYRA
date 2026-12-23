@@ -313,9 +313,9 @@ export class Shell {
     dialog({ title: 'VYRA Studio', width: 520, body: [
       h('p', { class: 'dlg-text', text: 'A browser 3D creation workspace built on the VYRA renderer (three.js, WebGPU with WebGL2 fallback).' }),
       h('div', { class: 'grp-l', text: 'Working now' }),
-      h('p', { class: 'dlg-text', text: 'Scene editing (primitives, lights, cameras, empties, collections, groups, parenting), move / rotate / scale gizmos with snapping, multi-selection, undo / redo, numeric Inspector, basic material properties, project save / autosave / recovery, GLB / glTF import and verified GLB export, touch navigation.' }),
+      h('p', { class: 'dlg-text', text: 'Mesh edit mode (Tab: vertex / edge / face select, extrude, inset, bevel, loop cut, knife, bridge, merge, dissolve, proportional editing, normals) with a non-destructive modifier stack (subdivision, mirror, array, solidify), scene editing (primitives, lights, cameras, empties, collections, groups, parenting), move / rotate / scale gizmos with snapping, multi-selection, undo / redo, numeric Inspector, basic material properties, project save / autosave / recovery, GLB / glTF import and verified GLB export, touch navigation.' }),
       h('div', { class: 'grp-l', text: 'Not implemented yet' }),
-      h('p', { class: 'dlg-text', text: 'Mesh edit mode and modeling operators, sculpting, UV editor, modifier stack, texture assignment UI, node materials, additional workspaces. They are intentionally absent from the interface rather than shown as non-working buttons.' })] });
+      h('p', { class: 'dlg-text', text: 'Sculpting, UV editor, vertex bevel / loose-edge tools, texture assignment UI, node materials, animation / map workspaces. They are intentionally absent from the interface rather than shown as non-working buttons.' })] });
   }
 
   /* ================= project ================= */

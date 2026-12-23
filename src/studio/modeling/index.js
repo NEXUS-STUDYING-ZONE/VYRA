@@ -4,6 +4,7 @@ import { MeshEditMode } from './editMode.js';
 import { renderMeshPanel } from './panel.js';
 import { OPS } from './opsTable.js';
 import { MODIFIERS } from '../mesh/modifiers.js';
+import { isEditable } from './meshObject.js';
 
 /* Registers everything modelling-related through the extension registry — the same way VFX, animation and map-design
    systems will plug in (see docs/STUDIO_ARCHITECTURE.md). */
@@ -12,24 +13,11 @@ export function registerModeling({ studio, viewport, shell }) {
   R.register('dockTab', 'mesh', { label: 'Mesh', order: 20, render: (body, ctx) => { renderMeshPanel(body, { ...ctx, edit }); (renderMeshPanel.live = () => renderMeshPanel(body, { ...ctx, edit })); } });
   for (const [k, d] of Object.entries(MODIFIERS)) R.register('modifier', k, d);
 
-  /* workspaces: 'ready' ones switch real UI; 'planned' ones are declared so the extension point exists, but stay disabled */
-  const WS = [
-    ['layout', 'Layout', 'ready', 10], ['modeling', 'Modeling', 'ready', 20], ['uv', 'UV', 'planned', 30], ['shading', 'Shading', 'planned', 40],
-    ['animation', 'Animation', 'planned', 50], ['vfx', 'VFX', 'planned', 60], ['map', 'Map', 'planned', 70],
-  ];
-  for (const [id, label, status, order] of WS) R.register('workspace', id, { label, status, order });
-  const setWorkspace = id => {
-    const w = R.get('workspace', id); if (!w || w.status !== 'ready') return;
-    studio.workspace = id;
-    if (id === 'modeling') { shell.setDock(true); shell.dock.show('mesh'); if (!edit.active) edit.enter(); }
-    else if (id === 'layout') { if (edit.active) edit.exit(); shell.dock.show('assets'); }
-    studio.emit('workspaceChanged');
-  };
-  const wsBar = h('nav', { class: 'workspaces', 'aria-label': 'Workspaces' });
-  const drawWs = () => { wsBar.replaceChildren(...R.list('workspace').map(w => h('button', { class: 'ws' + (studio.workspace === w.id ? ' on' : ''), type: 'button', text: w.label, disabled: w.status !== 'ready' ? true : null,
-    title: w.status === 'ready' ? w.label : `${w.label} — planned (extension point registered, not built yet)`, 'aria-pressed': String(studio.workspace === w.id), onclick: () => setWorkspace(w.id) }))); };
-  drawWs(); studio.on('workspaceChanged', drawWs); R.on('changed', k => k === 'workspace' && drawWs());
-  shell.root.querySelector('.topbar')?.insertBefore(wsBar, shell.root.querySelector('.topbar .proj'));
+  /* Modeling is a Layout-based workspace: same outliner / inspector / dock, with the Mesh tab open and edit mode on.
+     (Workspaces that are not built yet are deliberately NOT registered, so the UI never shows dead tabs.) */
+  R.register('workspace', 'modeling', { label: 'Modeling', base: 'layout', order: 20,
+    onEnter: () => { shell.setDock?.(true); shell.dock?.show('mesh'); if (!edit.active && isEditable(studio.active)) edit.enter(); },
+    onExit: () => { if (edit.active) edit.exit(); shell.dock?.show('assets'); } });
 
   /* tool shelf: Edit-mode toggle + edit tools (the latter only visible in edit mode) */
   const shelf = shell.shelf, hr = shelf.querySelector('hr');
