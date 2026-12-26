@@ -26,12 +26,16 @@ node tools/fx-cli.mjs project saved-studio-project.json     # validates the fx i
 npm test                                                    # fx.test.mjs: 15 tests (43 with the mesh tests)
 ```
 
+## v2 features (all in `src/studio/fx/`)
+- **VFX emitters** (Roblox ParticleEmitter + Niagara-style modules): lightEmission (additive↔alpha), orientation, squash, zOffset, direction/acceleration, velocityInheritance, timeScale, speed/rate curves, flipbook (layout/mode/fps), noise, vortex, attractor, ground collision, sub-emitters (`onDeath`), shape (style/in-out/partial), 13 procedural textures + custom imported images (`custom:<id>`, stored in project `fx.assets`).
+- **SFX engine** (`sfx.js` + `dsp.js`): osc (+FM ratio/depth, pulse width), noise, **sample layers** (imported audio, mono ≤22.05 kHz, ≤10 s, stored in project `fx.audio`), per-layer filter/envelope, effects chain (distortion, reverb, compressor, echo, flange, …; reorder/enable in UI), reverb/echo tails, 3D audio (PannerNode: rolloff, min/max distance; listener = Studio camera).
+- Effect parameter names are standard DSP names; they are **not** claimed to match Roblox SoundEffect property names (the Roblox docs fetched did not list them).
+
 ## Verified (Chromium headless, WebGL2 fallback, swiftshader)
-VFX: add preset, particles render with gradient, edit number + undo/redo, add curve point, serialize. SFX: waveform, play call, real 16-bit WAV download. Skill: preset plays, VFX spawned, gameplay event fired, clip drag changes `t`.
+VFX: presets render, edit + undo/redo, curve points, serialize. SFX: waveform, effects chain UI (3 cards on Explosion), add Flange, switch layer to Sample, import WAV (asset stored, layer linked), export WAV (RIFF, 340 KB). Skill: preset plays, VFX spawned, event fired, clip drag. Script console and JSON export/import. `npm test`: 61/61.
 
 ## NOT verified / not built (next steps)
-- Real audio output (headless has no speaker); touch input; WebGPU backend; layout below 980 px (Panels drawer exists, untested).
-- Skill `anim` clips only play clips that exist on an object in the scene (character GLB). No in-Studio retargeting yet.
-- Per-document Export/Import JSON buttons exist in the VFX, SFX and Skill panels (invalid files are rejected with the reason). The game does not load skills yet — a small `SkillPlayer` + `FxInstance` wiring in the game is the missing piece (do not import Studio UI code into the game; use `src/studio/fx/*` only).
-- VFX: no mesh particles, trails/ribbons, sub-emitters, collision, soft particles (depth fade), or sprite-sheet textures (sprites are procedural). SFX: no sample import, no spectrum view. Skill: no camera-path track, no snapping/zoom-to-fit, no copy/paste of clips.
-- Reordering of tracks / emitters by drag.
+- Real audio output (headless has no speaker), 3D panning by ear, MP3/OGG import; touch; WebGPU; Safari; layout below 980 px.
+- Game does not load skills yet — `SkillPlayer` + `FxInstance` wiring is the missing piece (use `src/studio/fx/*` only, never Studio UI code).
+- VFX: no mesh particles, light renderer, soft particles, GPU sim (ribbons/trails: see git log). SFX: no spectrum view, per-layer LFO. Skill: no camera-path track, snapping, clip copy/paste.
+- Animation editor is intentionally postponed; Skill `anim` clips play only clips that exist on a scene object.
