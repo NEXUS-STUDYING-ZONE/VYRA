@@ -3,6 +3,7 @@
 import * as THREE from 'three/webgpu';
 import { FxInstance } from './render.js';
 import { renderSfx, encodeWav } from './sfx.js';
+import { setAssetLookup, particleTexture } from './textures.js';
 
 let actx = null;
 const bufCache = new Map();
@@ -21,6 +22,7 @@ export const sfxWav = (doc, sr = 44100) => encodeWav(renderSfx(doc, sr), sr);
 
 export class FxRuntime {
   constructor(studio, viewport) {
+    setAssetLookup(id => studio.fx.asset(id)); window.VYRA_FX_DEBUG = { particleTexture };   // test hook
     this.studio = studio; this.vp = viewport; this.root = new THREE.Group(); this.root.name = '__fx'; viewport.scene.add(this.root);
     this.preview = null; this.previewId = null; this.running = true; this.shots = new Set(); this.active = false;
     viewport.tickers.add((dt, cam) => this.tick(dt, cam));
