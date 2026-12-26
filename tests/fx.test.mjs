@@ -195,7 +195,7 @@ test('sfx v2: effects extend the render with a tail, FM changes the spectrum, sa
   const sine = defaultSfx({ duration: 0.3, layers: [{ ...defaultSfx().layers[0], freq: [500, 500], length: 0.3, env: { a: 0, d: 0, s: 1, r: 0.01 } }] }), fm = JSON.parse(JSON.stringify(sine)); fm.layers[0].fm = { ratio: 1, index: 3 };
   const s0 = renderSfx(sine, 16000), s1 = renderSfx(fm, 16000); assert.ok(gz(s0, 1000) < 0.02 && gz(s1, 1000) > 0.05);
   const smp = defaultSfx({ duration: 0.2, layers: [{ ...defaultSfx().layers[0], type: 'sample', sample: 'a1', length: 0.2, gain: 1, env: { a: 0, d: 0, s: 1, r: 0.01 } }] });
-  assert.ok(validateSfx(defaultSfx({ layers: [{ ...smp.layers[0], sample: '' }] })).some(x => /sample layer/.test(x)));
+  assert.equal(validateSfx(defaultSfx({ layers: [{ ...smp.layers[0], sample: '' }] })).length, 0) // empty sample slot is allowed (renders silent) so the UI can switch Source first;
   const pcm = renderSfx(smp, 16000, { a1: { pcm: tone(1000, 3200, 0.8), rate: 16000 } }); assert.ok(gz(pcm.slice(200, 2800), 1000) > 0.3); assert.equal(rms(renderSfx(smp, 16000, {})), 0);
   assert.ok(validateSfx({ ...dry, effects: [{ type: 'zz' }] }).length);
   for (const k of ['Explosion', 'Ice Shatter', 'Portal Whoosh', 'Robot Voice']) { const d = SFX_PRESETS[k](); assert.deepEqual(validateSfx(d), [], k); const p = renderSfx(d, 16000); assert.ok(p.every(Number.isFinite) && p.some(v => Math.abs(v) > 0.05), k); }
