@@ -158,3 +158,45 @@ test('v2: rateCurve gates emission, flipbook frames advance, lightEmission premu
   const nrm = new ParticleSim(defaultEmitter({ lightEmission: 0, bursts: [{ t: 0, count: 1 }], rate: 0 })); nrm.step(0.2, 0); nrm.evalParticle(0, o); assert.ok(o.alpha > 0);
   const legacy = normalizeEffect({ name: 'old', emitters: [{ name: 'e', blend: 'normal', rate: 5 }] }); assert.equal(legacy.emitters[0].lightEmission, 0); assert.deepEqual(validateEffect(legacy), []);
 });
+
+import { applyEffects, defaultEffectOf, tailOf, validateEffects, EFFECT_TYPES } from '../src/studio/fx/dsp.js';
+const SR = 16000, tone = (f, n = SR, a = 0.5) => Float32Array.from({ length: n }, (_, i) => a * Math.sin(2 * Math.PI * f * i / SR));
+const rms = (x, s = 0, e = x.length) => { let v = 0; for (let i = s; i < e; i++) v += x[i] * x[i]; return Math.sqrt(v / (e - s)); };
+const gz = (x, f) => { let re = 0, im = 0; for (let i = 0; i < x.length; i++) { re += x[i] * Math.cos(2 * Math.PI * f * i / SR); im += x[i] * Math.sin(2 * Math.PI * f * i / SR); } return Math.hypot(re, im) / x.length * 2; };
+const zcr = x => { let c = 0; for (let i = 1; i < x.length; i++) if ((x[i - 1] < 0) !== (x[i] < 0)) c++; return c; };
+const burstSig = (n = SR * 2) => { const x = new Float32Array(n); for (let i = 0; i < 400; i++) x[i] = Math.sin(i * 0.9) * 0.8 * (1 - i / 400); return x; };
+test('dsp: every effect type runs, stays finite and deterministic', () => {
+  const x = tone(440);
+  for (const t of Object.keys(EFFECT_TYPES)) { const a = applyEffects(x, [defaultEffectOf(t)], SR), b = applyEffects(x, [defaultEffectOf(t)], SR); assert.equal(a.length, x.length, t); assert.ok(a.every(Number.isFinite), t); assert.deepEqual(Array.from(a.slice(100, 140)), Array.from(b.slice(100, 140)), t); }
+  assert.deepEqual(validateEffects([defaultEffectOf('reverb')]), []); assert.ok(validateEffects([{ type: 'nope' }, { type: 'echo', time: 'x' }]).length >= 2);
+});
+test('dsp: reverb leaves a decaying tail after the source stops; bigger size = longer tail', () => {
+  const dry = burstSig(), small = applyEffects(dry, [{ ...defaultEffectOf('reverb'), size: 0.1, mix: 0.6 }], SR), big = applyEffects(dry, [{ ...defaultEffectOf('reverb'), size: 0.95, mix: 0.6 }], SR);
+  assert.ok(rms(small, 2000, 6000) > 1e-4); assert.ok(rms(big, 12000, 16000) > rms(small, 12000, 16000) * 3); assert.ok(tailOf([defaultEffectOf('reverb')]) > 1);
+});
+test('dsp: compressor reduces a loud tone, EQ boosts only its band, tremolo modulates, pitch shifts', () => {
+  const loud = tone(300, SR, 0.9), c = applyEffects(loud, [{ ...defaultEffectOf('compressor'), threshold: -30, ratio: 8 }], SR); assert.ok(rms(c, 8000) < rms(loud, 8000) * 0.6);
+  const t = tone(100); const e = applyEffects(t, [{ ...defaultEffectOf('eq'), low: 12 }], SR); assert.ok(gz(e.slice(4000), 100) > gz(t.slice(4000), 100) * 2.5);
+  const t2 = tone(3000); const e2 = applyEffects(t2, [{ ...defaultEffectOf('eq'), low: 12 }], SR); assert.ok(Math.abs(gz(e2.slice(4000), 3000) / gz(t2.slice(4000), 3000) - 1) < 0.25);
+  const tr = applyEffects(tone(500), [{ type: 'tremolo', rate: 8, depth: 1 }], SR); assert.ok(rms(tr, 0, 400) !== rms(tr, 1000, 1400) || Math.abs(rms(tr, 0, 1000) - rms(tr, 1000, 2000)) > 0.01);
+  const up = applyEffects(tone(500, SR * 2), [{ type: 'pitch', semitones: 12 }], SR); const z0 = zcr(tone(500, SR * 2).slice(8000, 24000)), z1 = zcr(up.slice(8000, 24000)); assert.ok(z1 > z0 * 1.8 && z1 < z0 * 2.2, `zcr ${z0} -> ${z1}`);
+});
+test('dsp: echo repeats, distortion adds harmonics, bitcrush quantises, chain order matters', () => {
+  const b = burstSig(), e = applyEffects(b, [{ type: 'echo', time: 0.25, feedback: 0.5, mix: 1 }], SR); assert.ok(rms(e, 4000, 4400) > 0.05 && rms(b, 4000, 4400) === 0);
+  const d = applyEffects(tone(200, SR, 0.5), [{ type: 'distortion', drive: 10, level: 1, tone: 1 }], SR); assert.ok(gz(d.slice(2000), 600) > 0.05);
+  const bc = applyEffects(tone(200), [{ type: 'bitcrush', bits: 3, rate: 1 }], SR); assert.ok(new Set(Array.from(bc, v => v.toFixed(4))).size <= 9);
+  const ab = applyEffects(tone(300), [defaultEffectOf('distortion'), defaultEffectOf('echo')], SR), ba = applyEffects(tone(300), [defaultEffectOf('echo'), defaultEffectOf('distortion')], SR); assert.ok(Math.abs(rms(ab) - rms(ba)) > 1e-4);
+});
+
+test('sfx v2: effects extend the render with a tail, FM changes the spectrum, sample layers play assets, validation', () => {
+  const dry = defaultSfx({ duration: 0.3, layers: [{ ...defaultSfx().layers[0], length: 0.1, env: { a: 0, d: 0.05, s: 0, r: 0.02 } }] });
+  const wet = { ...dry, effects: [{ ...defaultEffectOf('reverb'), size: 0.8, mix: 0.6 }] };
+  const a = renderSfx(dry, 16000), b = renderSfx(wet, 16000); assert.equal(a.length, 4800); assert.ok(b.length > a.length + 16000); assert.ok(rms(b, 6000, 9000) > 1e-4);
+  const sine = defaultSfx({ duration: 0.3, layers: [{ ...defaultSfx().layers[0], freq: [500, 500], length: 0.3, env: { a: 0, d: 0, s: 1, r: 0.01 } }] }), fm = JSON.parse(JSON.stringify(sine)); fm.layers[0].fm = { ratio: 1, index: 3 };
+  const s0 = renderSfx(sine, 16000), s1 = renderSfx(fm, 16000); assert.ok(gz(s0, 1000) < 0.02 && gz(s1, 1000) > 0.05);
+  const smp = defaultSfx({ duration: 0.2, layers: [{ ...defaultSfx().layers[0], type: 'sample', sample: 'a1', length: 0.2, gain: 1, env: { a: 0, d: 0, s: 1, r: 0.01 } }] });
+  assert.ok(validateSfx(defaultSfx({ layers: [{ ...smp.layers[0], sample: '' }] })).some(x => /sample layer/.test(x)));
+  const pcm = renderSfx(smp, 16000, { a1: { pcm: tone(1000, 3200, 0.8), rate: 16000 } }); assert.ok(gz(pcm.slice(200, 2800), 1000) > 0.3); assert.equal(rms(renderSfx(smp, 16000, {})), 0);
+  assert.ok(validateSfx({ ...dry, effects: [{ type: 'zz' }] }).length);
+  for (const k of ['Explosion', 'Ice Shatter', 'Portal Whoosh', 'Robot Voice']) { const d = SFX_PRESETS[k](); assert.deepEqual(validateSfx(d), [], k); const p = renderSfx(d, 16000); assert.ok(p.every(Number.isFinite) && p.some(v => Math.abs(v) > 0.05), k); }
+});
