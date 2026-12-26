@@ -60,7 +60,6 @@ export function validateSfx(d) {
   if (!Array.isArray(d.layers) || !d.layers.length) e.push('needs at least one layer');
   else d.layers.forEach((l, i) => {
     if (!['osc', 'noise', 'sample'].includes(l.type)) e.push(`layer ${i}: type`);
-    if (l.type === 'sample' && !l.sample) e.push(`layer ${i}: sample layer needs an imported audio asset`);
     if (!Array.isArray(l.freq) || l.freq.length !== 2 || l.freq.some(f => !(f > 0))) e.push(`layer ${i}: freq must be [from,to] > 0`);
     if (l.filter && !FILTERS.includes(l.filter.type)) e.push(`layer ${i}: filter type`);
   });

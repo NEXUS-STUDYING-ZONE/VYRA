@@ -270,3 +270,4 @@ body.gizmo-drag .right, body.gizmo-drag .topbar { pointer-events: none; }
 .sp-ed { resize: none; border: 0; border-right: 1px solid var(--line); background: #14161a; color: #dfe6f2; padding: 10px; font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; tab-size: 4; outline: none; min-height: 0; }
 .sp-out { margin: 0; padding: 10px; overflow: auto; background: #101216; font: 12.5px/1.45 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; word-break: break-word; }
 .sp-line.err { color: var(--bad); } .sp-line.ok { color: var(--ok); } .sp-line.dim { color: var(--dim); }
+.fxcard { display: flex; flex-direction: column; gap: 4px; padding: 6px 8px; margin-bottom: 6px; background: var(--p2); border: 1px solid var(--line); border-radius: 6px; }

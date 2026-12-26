@@ -5,24 +5,35 @@ import { FxInstance } from './render.js';
 import { renderSfx, encodeWav } from './sfx.js';
 import { setAssetLookup, particleTexture } from './textures.js';
 
-let actx = null;
+let actx = null, audioLookup = () => ({});
+export const setAudioLookup = fn => { audioLookup = fn; };
 const bufCache = new Map();
 export function audioCtx() { if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); return actx; }
 const key = d => JSON.stringify(d);
 
 /** play a sound document now. Rendering is cached per document content, so repeated plays and scrubbing are free. */
-export function playSfx(doc, { volume = 1, pitch = 1 } = {}) {
-  const c = audioCtx(), k = key(doc);
+export function playSfx(doc, { volume = 1, pitch = 1, position = null } = {}) {
+  const c = audioCtx(), assets = audioLookup(), k = key(doc) + c.sampleRate;
   let b = bufCache.get(k);
-  if (!b) { const pcm = renderSfx(doc, c.sampleRate); b = c.createBuffer(1, pcm.length, c.sampleRate); b.copyToChannel(pcm, 0); bufCache.set(k, b); if (bufCache.size > 64) bufCache.delete(bufCache.keys().next().value); }
-  const src = c.createBufferSource(), g = c.createGain(); src.buffer = b; src.playbackRate.value = pitch; g.gain.value = volume; src.connect(g).connect(c.destination); src.start();
-  return src;
+  if (!b) { const pcm = renderSfx(doc, c.sampleRate, assets); b = c.createBuffer(1, pcm.length, c.sampleRate); b.copyToChannel(pcm, 0); bufCache.set(k, b); if (bufCache.size > 64) bufCache.delete(bufCache.keys().next().value); }
+  const src = c.createBufferSource(), g = c.createGain(); src.buffer = b; src.playbackRate.value = pitch; g.gain.value = volume;
+  if (position && c.createPanner) {                         // 3D: panner uses the doc's spatial settings (min/max distance, rolloff)
+    const sp = doc.spatial || {}, p = c.createPanner(); p.panningModel = 'HRTF'; p.distanceModel = sp.rolloff === 'linear' ? 'linear' : 'inverse'; p.refDistance = Math.max(0.1, sp.minDist ?? 2); p.maxDistance = Math.max(p.refDistance + 0.1, sp.maxDist ?? 40);
+    if (p.positionX) { p.positionX.value = position[0]; p.positionY.value = position[1]; p.positionZ.value = position[2]; } else p.setPosition(...position);
+    src.connect(g).connect(p).connect(c.destination);
+  } else src.connect(g).connect(c.destination);
+  src.start(); return src;
 }
-export const sfxWav = (doc, sr = 44100) => encodeWav(renderSfx(doc, sr), sr);
+/** keep the WebAudio listener on the viewport camera so 3D sounds pan correctly */
+export function setListener(camera) {
+  const l = audioCtx().listener, p = camera.position, f = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion), u = new THREE.Vector3(0, 1, 0).applyQuaternion(camera.quaternion);
+  if (l.positionX) { l.positionX.value = p.x; l.positionY.value = p.y; l.positionZ.value = p.z; l.forwardX.value = f.x; l.forwardY.value = f.y; l.forwardZ.value = f.z; l.upX.value = u.x; l.upY.value = u.y; l.upZ.value = u.z; }
+}
+export const sfxWav = (doc, sr = 44100) => encodeWav(renderSfx(doc, sr, audioLookup()), sr);
 
 export class FxRuntime {
   constructor(studio, viewport) {
-    setAssetLookup(id => studio.fx.asset(id)); window.VYRA_FX_DEBUG = { particleTexture };   // test hook
+    setAssetLookup(id => studio.fx.asset(id)); setAudioLookup(() => studio.fx.audioMap()); window.VYRA_FX_DEBUG = { particleTexture };   // test hook
     this.studio = studio; this.vp = viewport; this.root = new THREE.Group(); this.root.name = '__fx'; viewport.scene.add(this.root);
     this.preview = null; this.previewId = null; this.running = true; this.shots = new Set(); this.active = false;
     viewport.tickers.add((dt, cam) => this.tick(dt, cam));

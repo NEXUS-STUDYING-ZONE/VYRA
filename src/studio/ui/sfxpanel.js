@@ -1,9 +1,12 @@
 /* SFX workspace UI: waveform + transport (main area), sound library + master (right), layer cards (dock). */
 import { h, icon, clear } from './dom.js';
-import { fileButtons, num, range2, select, text, section, btn } from './fxui.js';
+import { fileButtons, num, check, range2, select, text, section, btn } from './fxui.js';
 import { openMenu } from './menu.js';
 import { toast } from './dialogs.js';
 import { SFX_PRESETS, defaultSfx, defaultLayer, WAVES, NOISES, FILTERS, renderSfx } from '../fx/sfx.js';
+import { EFFECT_TYPES, defaultEffectOf } from '../fx/dsp.js';
+import { fileToAudioAsset } from '../fx/audioimport.js';
+import { audioCtx } from '../fx/runtime.js';
 import { playSfx, sfxWav } from '../fx/runtime.js';
 
 export class SfxPanel {
@@ -33,7 +36,7 @@ export class SfxPanel {
     const r = c.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1), W = Math.max(50, r.width), H = Math.max(50, r.height);
     if (c.width !== Math.round(W * dpr) || c.height !== Math.round(H * dpr)) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); }
     const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = '#101216'; g.fillRect(0, 0, W, H);
-    const sr = 11025, pcm = renderSfx(f, sr), n = pcm.length, mid = H / 2;
+    const sr = 11025, pcm = renderSfx(f, sr, this.lib.audioMap()), n = pcm.length, mid = H / 2;
     g.strokeStyle = '#2a2f37'; g.beginPath(); g.moveTo(0, mid); g.lineTo(W, mid); g.stroke();
     for (let t = 0; t <= f.duration + 1e-6; t += f.duration > 4 ? 1 : f.duration > 1 ? 0.25 : 0.05) { const x = t / f.duration * W; g.strokeStyle = '#1d2128'; g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); }
     g.fillStyle = '#4cc9a6';
@@ -63,7 +66,22 @@ export class SfxPanel {
       text('Name', () => this.snd.name, v => this.edit('Rename sound', d => { d.name = v; }, true)),
       num('Duration', () => this.snd.duration, v => this.edit('Sound duration', d => { d.duration = v; }), { min: 0.05, max: 30, step: 0.05, unit: 's' }),
       num('Volume', () => this.snd.volume, v => this.edit('Sound volume', d => { d.volume = v; }), { min: 0, max: 1, step: 0.01 }),
-      section('Echo', [num('Time', () => this.snd.echo.time, v => this.edit('Echo time', d => { d.echo.time = v; }), { min: 0, max: 1, step: 0.01, unit: 's' }), num('Feedback', () => this.snd.echo.feedback, v => this.edit('Echo feedback', d => { d.echo.feedback = v; }), { min: 0, max: 0.9, step: 0.01 }), num('Mix', () => this.snd.echo.mix, v => this.edit('Echo mix', d => { d.echo.mix = v; }), { min: 0, max: 1, step: 0.01 })]))));
+      section('Echo', [num('Time', () => this.snd.echo.time, v => this.edit('Echo time', d => { d.echo.time = v; }), { min: 0, max: 1, step: 0.01, unit: 's' }), num('Feedback', () => this.snd.echo.feedback, v => this.edit('Echo feedback', d => { d.echo.feedback = v; }), { min: 0, max: 0.9, step: 0.01 }), num('Mix', () => this.snd.echo.mix, v => this.edit('Echo mix', d => { d.echo.mix = v; }), { min: 0, max: 1, step: 0.01 })]),
+      this.effectsUI(),
+      section('3D audio', [select('Rolloff', () => this.snd.spatial.rolloff, v => this.edit('Rolloff', d => { d.spatial.rolloff = v; }), ['inverse', 'linear']), num('Min distance', () => this.snd.spatial.minDist, v => this.edit('Min distance', d => { d.spatial.minDist = v; }), { min: 0.1, max: 100, step: 0.1, unit: 'm' }), num('Max distance', () => this.snd.spatial.maxDist, v => this.edit('Max distance', d => { d.spatial.maxDist = v; }), { min: 1, max: 1000, step: 1, unit: 'm' }),
+        h('div', { class: 'dim hint', text: 'Used when a Skill plays the sound at the caster.' })], false))));
+  }
+  effectsUI() {
+    const f = this.snd, R = { size: [0, 1, 0.01], damping: [0, 1, 0.01], predelay: [0, 0.2, 0.005], mix: [0, 1, 0.01], time: [0.01, 1, 0.01], feedback: [-0.95, 0.95, 0.01], rate: [0.05, 40, 0.05], depth: [0, 0.02, 0.0005], drive: [0.5, 20, 0.1], level: [0, 1.5, 0.01], tone: [0, 1, 0.01],
+      low: [-18, 18, 0.5], mid: [-18, 18, 0.5], high: [-18, 18, 0.5], midFreq: [100, 8000, 10], midQ: [0.2, 10, 0.1], threshold: [-60, 0, 1], ratio: [1, 20, 0.1], attack: [0.0005, 0.2, 0.0005], release: [0.01, 1, 0.01], makeup: [0, 24, 0.5], semitones: [-24, 24, 0.5], bits: [1, 16, 1] };
+    const list = f.effects.map((e, i) => {
+      const P = Object.keys(EFFECT_TYPES[e.type]).map(k => { const [lo, hi, st] = R[k] || [-1e3, 1e3, 0.01]; return num(k, () => this.snd.effects[i]?.[k] ?? 0, v => this.edit(`${e.type} ${k}`, d => { d.effects[i][k] = v; }), { min: lo, max: hi, step: st }); });
+      const mv = d => h('button', { class: 'ib', type: 'button', title: d < 0 ? 'Move up' : 'Move down', 'aria-label': d < 0 ? 'Move up' : 'Move down', disabled: i + d < 0 || i + d >= f.effects.length, text: d < 0 ? '↑' : '↓', onclick: () => this.edit('Reorder effect', x => { const [m] = x.effects.splice(i, 1); x.effects.splice(i + d, 0, m); }, true) });
+      return h('div', { class: 'fxcard' }, h('div', { class: 'layer-h' }, h('input', { type: 'checkbox', checked: e.enabled !== false, 'aria-label': `Enable ${e.type}`, onchange: ev => this.edit('Toggle effect', x => { x.effects[i].enabled = ev.target.checked; }) }), h('b', { text: ' ' + e.type }), h('span', { class: 'grow' }), mv(-1), mv(1),
+        h('button', { class: 'ib', type: 'button', title: 'Remove effect', 'aria-label': 'Remove effect', onclick: () => this.edit('Remove effect', x => x.effects.splice(i, 1), true) }, icon('trash', 14))), ...P);
+    });
+    const add = btn('+ Effect', e => openMenu(Object.keys(EFFECT_TYPES).map(t => ({ label: t[0].toUpperCase() + t.slice(1), run: () => this.edit('Add effect', x => x.effects.push(defaultEffectOf(t)), true) })), e.currentTarget), '', 'Add an effect to the end of the chain');
+    return section('Effects chain', [...list, add, h('div', { class: 'dim hint', text: 'Applied in order, top to bottom. Tails (reverb, echo) extend the sound automatically.' })]);
   }
   renderDock() {
     const d = this.dock; clear(d); const f = this.snd;
@@ -75,10 +93,13 @@ export class SfxPanel {
       const N = (k, l, o, sub) => num(l, () => (sub ? this.snd.layers[i][sub][k] : this.snd.layers[i][k]), v => this.editL(i, l, x => { (sub ? x[sub] : x)[k] = v; }), o);
       const F = (l, idx, o) => num(l, () => this.snd.layers[i].filter?.freq[idx] ?? 1000, v => this.editL(i, 'Filter ' + l, x => { if (x.filter) x.filter.freq[idx] = v; }), o);
       const flt = L.filter;
-      body.append(h('div', { class: 'layer' }, h('div', { class: 'layer-h' }, h('b', { text: `${i + 1} · ${L.type === 'noise' ? 'Noise' : 'Osc'}` }), h('span', { class: 'grow' }),
+      body.append(h('div', { class: 'layer' }, h('div', { class: 'layer-h' }, h('b', { text: `${i + 1} · ${L.type === 'noise' ? 'Noise' : L.type === 'sample' ? 'Sample' : 'Osc'}` }), h('span', { class: 'grow' }),
         h('button', { class: 'ib', type: 'button', title: 'Duplicate layer', 'aria-label': 'Duplicate layer', onclick: () => this.edit('Duplicate layer', x => x.layers.splice(i + 1, 0, JSON.parse(JSON.stringify(x.layers[i]))), true) }, icon('copy', 14)),
         h('button', { class: 'ib', type: 'button', title: 'Delete layer', 'aria-label': 'Delete layer', disabled: f.layers.length < 2, onclick: () => this.edit('Delete layer', x => x.layers.splice(i, 1), true) }, icon('trash', 14))),
-        L.type === 'noise' ? select('Noise', () => this.snd.layers[i].noise, v => this.editL(i, 'Noise type', x => { x.noise = v; }), NOISES) : select('Wave', () => this.snd.layers[i].wave, v => this.editL(i, 'Waveform', x => { x.wave = v; }), WAVES),
+        select('Source', () => this.snd.layers[i].type, v => this.editL(i, 'Layer source', x => { x.type = v; }, true), ['osc', 'noise', 'sample']),
+        L.type === 'noise' ? select('Noise', () => this.snd.layers[i].noise, v => this.editL(i, 'Noise type', x => { x.noise = v; }), NOISES) : L.type === 'osc' ? select('Wave', () => this.snd.layers[i].wave, v => this.editL(i, 'Waveform', x => { x.wave = v; }, true), WAVES) : this.sampleUI(i, L),
+        ...(L.type === 'osc' ? [N('ratio', 'FM ratio', { min: 0, max: 16, step: 0.01 }, 'fm'), N('index', 'FM depth', { min: 0, max: 20, step: 0.1 }, 'fm'), ...(L.wave === 'square' ? [N('pw', 'Pulse width', { min: 0.05, max: 0.95, step: 0.01 })] : [])] : []),
+        ...(L.type === 'sample' ? [N('semis', 'Pitch', { min: -24, max: 24, step: 0.5, unit: 'st' }), check('Loop', () => this.snd.layers[i].loop, v => this.editL(i, 'Sample loop', x => { x.loop = v; }))] : []),
         ...(L.type === 'osc' ? [range2('Pitch Hz', () => this.snd.layers[i].freq, v => this.editL(i, 'Pitch sweep', x => { x.freq = v; }), { min: 20, max: 12000, step: 5 }), N('curve', 'Sweep', { min: 0.1, max: 6, step: 0.05 }), N('rate', 'Vib Hz', { min: 0, max: 30, step: 0.5 }, 'vibrato'), N('depth', 'Vib', { min: 0, max: 0.3, step: 0.005 }, 'vibrato')] : []),
         N('gain', 'Gain', { min: 0, max: 1.5, step: 0.01 }), N('start', 'Start', { min: 0, max: 30, step: 0.01, unit: 's' }), N('length', 'Length', { min: 0.01, max: 30, step: 0.01, unit: 's' }), N('drive', 'Drive', { min: 0, max: 10, step: 0.1 }),
         h('div', { class: 'grp-l', text: 'Envelope' }), N('a', 'Attack', { min: 0, max: 5, step: 0.005, unit: 's' }, 'env'), N('d', 'Decay', { min: 0, max: 5, step: 0.005, unit: 's' }, 'env'), N('s', 'Sustain', { min: 0, max: 1, step: 0.01 }, 'env'), N('r', 'Release', { min: 0, max: 5, step: 0.005, unit: 's' }, 'env'),
@@ -86,5 +107,12 @@ export class SfxPanel {
         select('Type', () => this.snd.layers[i].filter?.type || 'off', v => this.editL(i, 'Filter type', x => { x.filter = v === 'off' ? null : { type: v, freq: x.filter?.freq || [2000, 2000], q: x.filter?.q || 1 }; }, true), ['off', ...FILTERS]),
         ...(flt ? [F('From Hz', 0, { min: 20, max: 20000, step: 10 }), F('To Hz', 1, { min: 20, max: 20000, step: 10 }), N('q', 'Q', { min: 0.1, max: 20, step: 0.1 }, 'filter')] : [])));
     });
+  }
+  sampleUI(i, L) {
+    const a = this.lib.audio, sel = h('select', { class: 'field', 'aria-label': 'Sample' }, h('option', { value: '', text: a.length ? 'Choose sample…' : 'No samples yet' }), a.map(x => h('option', { value: x.id, text: `${x.name} (${x.seconds}s)` })));
+    sel.value = L.sample; sel.addEventListener('change', () => this.editL(i, 'Sample', x => { x.sample = sel.value; const m = this.lib.audioAsset(sel.value); if (m) x.length = Math.min(30, m.seconds); }, true));
+    const file = h('input', { type: 'file', accept: 'audio/*', hidden: true });
+    file.addEventListener('change', async () => { const f = file.files[0]; file.value = ''; if (!f) return; try { const as = this.lib.addAudio(await fileToAudioAsset(f, audioCtx())); this.editL(i, 'Sample', x => { x.sample = as.id; x.length = Math.min(30, as.seconds); }, true); toast(`Imported ${as.name} (${as.seconds}s${as.truncated ? ', trimmed to 10 s' : ''})`, 'ok'); } catch (e) { toast('Audio import failed: ' + e.message, 'error', 5000); } });
+    return h('div', { class: 'fld2' }, h('label', { class: 'fld' }, h('span', { class: 'fl', text: 'Sample' }), sel), btn('Import audio…', () => file.click(), '', 'WAV / MP3 / OGG / M4A, mixed to mono, max 10 s, saved in the project'), file);
   }
 }
