@@ -43,14 +43,14 @@ export const section = (title, kids, open = true) => h('details', { class: 'sect
 export const btn = (label, run, cls = '', title = '') => h('button', { class: 'btn sm ' + cls, type: 'button', title: title || label, onclick: run, text: label });
 
 /** curve editor: click empty = add point, drag = move, double-click / right-click a point = delete. Ends fixed at t=0 and t=1. */
-export function curveEditor(label, get, set, { max = 2 } = {}) {
+export function curveEditor(label, get, set, { max = 2, min = 0 } = {}) {
   const W = 260, H = 90, c = h('canvas', { class: 'curve', width: W * 2, height: H * 2, style: { width: '100%', maxWidth: W + 'px', height: H + 'px' }, 'aria-label': label + ' curve editor', tabindex: '0' });
   const g = c.getContext('2d'); g.scale(2, 2);
-  const X = t => 8 + t * (W - 16), Y = v => H - 8 - (v / max) * (H - 16), invT = x => clamp((x - 8) / (W - 16)), invV = y => clamp((H - 8 - y) / (H - 16)) * max;
+  const X = t => 8 + t * (W - 16), Y = v => H - 8 - ((v - min) / (max - min)) * (H - 16), invT = x => clamp((x - 8) / (W - 16)), invV = y => min + clamp((H - 8 - y) / (H - 16)) * (max - min);
   let drag = -1;
   const draw = () => {
     const cv = get(); g.clearRect(0, 0, W, H); g.fillStyle = '#16181c'; g.fillRect(0, 0, W, H); g.strokeStyle = '#2b3037'; g.lineWidth = 1;
-    for (let i = 0; i <= 4; i++) { g.beginPath(); g.moveTo(X(i / 4), 4); g.lineTo(X(i / 4), H - 4); g.stroke(); g.beginPath(); g.moveTo(8, Y(i / 4 * max)); g.lineTo(W - 8, Y(i / 4 * max)); g.stroke(); }
+    for (let i = 0; i <= 4; i++) { g.beginPath(); g.moveTo(X(i / 4), 4); g.lineTo(X(i / 4), H - 4); g.stroke(); g.beginPath(); g.moveTo(8, Y(min + i / 4 * (max - min))); g.lineTo(W - 8, Y(min + i / 4 * (max - min))); g.stroke(); }
     g.strokeStyle = '#ffa83c'; g.lineWidth = 2; g.beginPath(); for (let i = 0; i <= 80; i++) { const t = i / 80, v = sampleCurve(cv, t); i ? g.lineTo(X(t), Y(v)) : g.moveTo(X(t), Y(v)); } g.stroke();
     cv.forEach((p, i) => { g.fillStyle = i === drag ? '#fff' : '#5b9bff'; g.beginPath(); g.arc(X(p[0]), Y(p[1]), 4.5, 0, 7); g.fill(); });
   };

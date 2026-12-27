@@ -23,12 +23,12 @@ shadow pass), 660 meshes in the scene, 46 textures, ~300 geometries. Findings:
 * point lights (up to 4 + beam light) change shader permutations, not call counts; fill cost is what matters on tablets -> pixel ratio tier.
 Baseline numbers on a real device must be collected with `?debug` before any post-processing is enabled.
 
-## 4. Ozz artifacts expected by the editor (owner: Ozz developer — no Ozz code changed here)
-* `editor/ozz_combat.js` (ES module, default export factory `OzzCombat`, built with `-sMODULARIZE=1 -sEXPORT_ES6=1`) and
-  `editor/ozz_combat.wasm` next to it. This matches `ozz-combat/CMakeLists.txt` output (`RUNTIME_OUTPUT_DIRECTORY ../editor`).
-* `editor/ozz-api.js` loads the JS with `import(new URL('../editor/ozz_combat.js', import.meta.url))` (only the `@vite-ignore` comment and
-  URL form were adapted for Vite). `vite build` copies both artifacts to `dist/editor/` if they exist when building.
-* Until they are built/committed the editor shows "تعذّر تحميل وحدة Wasm" — expected, not a renderer bug.
+## 4. Ozz artifacts (owner: Ozz developer)
+* `public/ozz/ozz_combat.js` (ES module, default export factory `OzzCombat`, `-sMODULARIZE=1 -sEXPORT_ES6=1`) and `public/ozz/ozz_combat.wasm`
+  next to it, produced by `bash ozz-combat/build.sh` (CMake output dir `../public/ozz`). Vite serves/copies `public/` as-is (`dist/ozz/`).
+* `src/ozz/ozz-api.js` imports the JS lazily (dev: `/ozz/ozz_combat.js`; build: `../ozz/ozz_combat.js` relative to `dist/assets/`).
+* Until the artifacts are built and committed, `createOzz()` rejects with a module-load error — expected, not a renderer bug.
+* The standalone `editor/` character-editor page was removed in favour of the Studio.
 
 ## 5. Phase 3 plan (not started; gated on baseline numbers from a real device)
 1. Post-processing via TSL `PostProcessing` (WebGPURenderer only works through it): scene pass -> optional GTAO (half resolution,

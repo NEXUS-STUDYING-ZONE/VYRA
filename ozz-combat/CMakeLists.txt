@@ -52,7 +52,7 @@ target_link_libraries(ozz_combat PRIVATE
 
 set_target_properties(ozz_combat PROPERTIES
   OUTPUT_NAME ozz_combat
-  RUNTIME_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR}/../editor
+  RUNTIME_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR}/../public/ozz
   SUFFIX ".js")
 
 target_link_options(ozz_combat PRIVATE

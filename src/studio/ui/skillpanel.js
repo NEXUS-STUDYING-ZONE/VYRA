@@ -5,7 +5,7 @@ import { h, icon, clear } from './dom.js';
 import { fileButtons, num, select, text, vec3, section, btn } from './fxui.js';
 import { openMenu } from './menu.js';
 import { SKILL_PRESETS, defaultSkill, defaultTrack, defaultClip, TRACK_TYPES, TRACK_COLORS, SkillPlayer, shakeAt, validateSkill } from '../fx/skill.js';
-import { playSfx } from '../fx/runtime.js';
+import { playSfx, setListener } from '../fx/runtime.js';
 
 const LABEL_W = 110;
 export class SkillPanel {
@@ -35,7 +35,7 @@ export class SkillPanel {
   fire({ track, clip }) {
     const p = clip.params || {};
     if (track.type === 'vfx') { const fx = this.byName('effect', clip.ref); if (fx) { const o = this.caster(), off = p.offset || [0, 0, 0]; this.rt.spawn(fx, [o[0] + off[0], o[1] + off[1], o[2] + off[2]]); } }
-    else if (track.type === 'sfx') { const sn = this.byName('sound', clip.ref); if (sn) try { playSfx(sn, { volume: p.volume ?? 1, pitch: p.pitch ?? 1 }); } catch (_) {} }
+    else if (track.type === 'sfx') { const sn = this.byName('sound', clip.ref); if (sn) try { setListener(this.vp.camera); playSfx(sn, { volume: p.volume ?? 1, pitch: p.pitch ?? 1, position: p.spatial === false ? null : this.caster() }); } catch (_) {} }
     else if (track.type === 'flash') { const l = new THREE.PointLight(new THREE.Color(p.color || '#fff'), p.intensity ?? 3, p.range ?? 6, 2); l.position.fromArray(this.caster()).add(new THREE.Vector3(0, 1.2, 0)); this.rt.root.add(l); this.flashes.push({ l, clip, base: (p.intensity ?? 3) * 40 }); l.intensity = this.flashes.at(-1).base; }
     else if (track.type === 'anim') this.playAnim(clip.ref, p.speed || 1);
     else if (track.type === 'event') { this.lastEvent = clip.ref; this.s.report('info', `Skill event: ${clip.ref}`); }

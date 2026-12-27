@@ -202,3 +202,19 @@ export function toGeometry(THREE, m, opts) {
   if (a.groups.length > 1) for (const gr of a.groups) g.addGroup(gr.start, gr.count, gr.materialIndex);
   g.computeBoundingBox(); g.computeBoundingSphere(); return g;
 }
+
+/* ---------------- (de)serialisation: stored in object.userData.vyraMesh so a mesh stays editable after save/load ---------------- */
+export function serializeMesh(m) {
+  const r = x => Math.round(x * 1e6) / 1e6;
+  return { v: 1, nid: m._vid, nf: m._fid,
+    verts: [...m.verts.values()].map(v => (v.n ? [v.id, r(v.p[0]), r(v.p[1]), r(v.p[2]), r(v.n[0]), r(v.n[1]), r(v.n[2])] : [v.id, r(v.p[0]), r(v.p[1]), r(v.p[2])])),
+    faces: [...m.faces.values()].map(f => [f.id, f.mat, f.smooth ? 1 : 0, f.v, f.uv ? f.uv.map(u => [r(u[0]), r(u[1])]) : 0]),
+    sharp: [...m.sharp] };
+}
+export function deserializeMesh(d) {
+  if (!d || d.v !== 1) throw new Error('Unsupported mesh data');
+  const m = new EditMesh();
+  for (const a of d.verts) m.verts.set(a[0], { id: a[0], p: [a[1], a[2], a[3]], n: a.length > 4 ? [a[4], a[5], a[6]] : null });
+  for (const a of d.faces) m.faces.set(a[0], { id: a[0], mat: a[1], smooth: !!a[2], v: a[3].slice(), uv: a[4] || null });
+  m.sharp = new Set(d.sharp || []); m._vid = d.nid; m._fid = d.nf; return m;
+}

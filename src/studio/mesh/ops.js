@@ -123,8 +123,9 @@ export function insetFaces(m, ids, { thickness = 0.1, depth = 0, individual = fa
 }
 
 /* ============================== bevel (edges) ============================== */
-export function bevelEdges(m, keys, { width = 0.1, segments = 1 } = {}) {
-  const E = m.edges(), sel = new Set(keys.filter(k => E.get(k)?.faces.length === 2 && E.get(k).faces[0] !== E.get(k).faces[1]));
+export function bevelEdges(m, keys, { width = 0.1, segments = 1, clamp = true } = {}) {
+  const E = m.edges(), flat = k => { const [a, b] = E.get(k).faces; return dot(m.faceNormal(a), m.faceNormal(b)) > 1 - 1e-6; };   // coplanar neighbours: nothing to bevel
+  const sel = new Set(keys.filter(k => E.get(k)?.faces.length === 2 && E.get(k).faces[0] !== E.get(k).faces[1] && !flat(k)));
   const res = { faces: [], verts: [] }; if (!sel.size) return res;
   const n = Math.max(1, Math.floor(segments));
   const selAt = new Map(); for (const k of sel) for (const v of ekeyVerts(k)) selAt.set(v, (selAt.get(v) || 0) + 1);
@@ -151,8 +152,10 @@ export function bevelEdges(m, keys, { width = 0.1, segments = 1 } = {}) {
       let acc = [0, 0, 0], c = 0;
       for (const f of members) {
         const sp = sel.has(ekey(v, info.prevOf(f))), sn = sel.has(ekey(v, info.nextOf(f))); if (!sp && !sn) continue;
-        const e0 = norm(sub(P0.get(info.prevOf(f)), P)), e1 = norm(sub(P0.get(info.nextOf(f)), P)), s = Math.max(len(cross(e0, e1)), 0.2), k = width / s;
-        acc = add(acc, sp && sn ? add(P, mul(add(e0, e1), k)) : sp ? add(P, mul(e1, k)) : add(P, mul(e0, k))); c++;
+        const d0 = sub(P0.get(info.prevOf(f)), P), d1 = sub(P0.get(info.nextOf(f)), P), e0 = norm(d0), e1 = norm(d1), s = Math.max(len(cross(e0, e1)), 0.2), k = width / s;
+        // clamp overlap: never slide further than half of the neighbouring edge, so thin slices cannot self-intersect
+        const k0 = clamp ? Math.min(k, 0.5 * len(d0)) : k, k1 = clamp ? Math.min(k, 0.5 * len(d1)) : k;
+        acc = add(acc, sp && sn ? add(P, add(mul(e0, k0), mul(e1, k1))) : sp ? add(P, mul(e1, k1)) : add(P, mul(e0, k0))); c++;
       }
       const nv = m.addVert(c ? mul(acc, 1 / c) : P); res.verts.push(nv);
       for (const f of members) cls.set(v + '|' + f, nv);

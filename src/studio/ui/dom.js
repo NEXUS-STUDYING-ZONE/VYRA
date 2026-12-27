@@ -40,6 +40,7 @@ const P = {
   group: '<rect x="3" y="3" width="9" height="9" rx="1"/><rect x="12" y="12" width="9" height="9" rx="1"/><path d="M12 7.5h3.5V12M12 16.5H8.5V12" opacity=".6"/>',
   object: '<circle cx="12" cy="12" r="4"/>',
   bone: '<path d="M7 17l10-10M5 19a2 2 0 1 0 0-.1M19 5a2 2 0 1 0 0-.1"/>',
+  code: '<path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
   trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6"/>',
   copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>',
@@ -55,6 +56,10 @@ const P = {
   magnet: '<path d="M6 4v8a6 6 0 0 0 12 0V4h-4v8a2 2 0 0 1-4 0V4zM6 8h4M14 8h4"/>',
   import: '<path d="M12 3v12M7 10l5 5 5-5M4 20h16"/>',
   export: '<path d="M12 15V3M7 8l5-5 5 5M4 20h16"/>',
+  edit: '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><circle cx="12" cy="3" r="1.6" fill="currentColor"/><circle cx="20" cy="7.5" r="1.6" fill="currentColor"/><circle cx="4" cy="7.5" r="1.6" fill="currentColor"/><circle cx="12" cy="21" r="1.6" fill="currentColor"/>',
+  box: '<rect x="4" y="5" width="16" height="14" rx="1" stroke-dasharray="3 2.5"/>',
+  loopcut: '<rect x="4" y="5" width="16" height="14" rx="1"/><path d="M12 5v14" stroke-dasharray="2 2"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/>',
+  knife: '<path d="M4 20L15 9M15 9l5-5-1 6-4 4"/><path d="M4 20l2-5 3 3z"/>',
   dots: '<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>',
 };
 export function icon(name, size = 18) {

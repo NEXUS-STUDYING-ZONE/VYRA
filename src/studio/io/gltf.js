@@ -1,6 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
+import { stripForExport } from '../modeling/meshObject.js';
 
 /** Import a .glb / .gltf (File or ArrayBuffer). Never throws into the editor: returns {ok:false,error} for bad files.
     The imported hierarchy (skeleton, skin weights, bones, materials, animation clips) is kept exactly as the loader built it. */
@@ -51,8 +52,10 @@ export function exportWarnings(root) {
 export async function exportGLB(root, { onlyVisible = true } = {}) {
   const animations = [];
   root.traverse(o => { if (o.animations?.length) animations.push(...o.animations); });
-  const exporter = new GLTFExporter();
-  const result = await exporter.parseAsync(root.children.length ? root.children : [root], { binary: true, onlyVisible, animations, includeCustomExtensions: true });
+  const exporter = new GLTFExporter(), restore = stripForExport(root);     // the editable cage stays in the project, not in the GLB
+  let result;
+  try { result = await exporter.parseAsync(root.children.length ? root.children : [root], { binary: true, onlyVisible, animations, includeCustomExtensions: true }); }
+  finally { restore(); }
   if (!(result instanceof ArrayBuffer) || result.byteLength < 20) throw new Error('Exporter produced no data');
   return result;
 }
