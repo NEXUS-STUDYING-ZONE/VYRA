@@ -17,6 +17,8 @@ const G = (...stops) => stops.map(([t, c, a]) => ({ t, c: hex(c), a }));
 export const ORIENTATIONS = ['camera', 'velocity', 'horizontal', 'vertical'];
 export const FLIP_LAYOUTS = ['none', '2x2', '4x4', '8x8'];
 export const FLIP_MODES = ['loop', 'oneshot', 'pingpong', 'random'];
+export const RENDERERS = ['sprite', 'mesh'];
+export const MESH_SHAPES = ['cube', 'sphere', 'shard', 'cone', 'ico'];
 export const SHAPE_STYLES = ['volume', 'surface'];
 export const SHAPE_INOUT = ['outward', 'inward', 'both'];
 /** the v2 fields with their defaults; `over` may override any of them (and `blend` maps to lightEmission when not given) */
@@ -33,8 +35,9 @@ function EMITTER_V2(over = {}) {
     ground: { enabled: false, y: 0, bounce: 0.4, friction: 0.2, kill: false },
     trail: { enabled: false, segments: 10, interval: 0.03, width: 1, fade: 1 },                // ribbon behind each particle (segments x interval = trail length in seconds)
     light: { enabled: false, color: '#ffaa55', intensity: 3, range: 6, flicker: 0.2 },        // one point light at the particle centroid, strength follows particle alpha
+    renderer: 'sprite', mesh: { shape: 'cube', lit: true, tumble: 1 },                          // renderer 'mesh' draws instanced 3D shapes (debris, shards) instead of billboards
     onDeath: { spawn: '', count: 1 },                                   // sub-emitter: name of another emitter in the same effect, bursts at the death position
-    ...pick(over, ['orientation', 'squash', 'zOffset', 'direction', 'acceleration', 'velocityInheritance', 'timeScale', 'speedCurve', 'rateCurve', 'flipbook', 'noise', 'colorBySpeed', 'sizeBySpeed', 'onCollision', 'vortex', 'attractor', 'ground', 'trail', 'light', 'onDeath']),
+    ...pick(over, ['orientation', 'squash', 'zOffset', 'direction', 'acceleration', 'velocityInheritance', 'timeScale', 'speedCurve', 'rateCurve', 'flipbook', 'noise', 'colorBySpeed', 'sizeBySpeed', 'onCollision', 'vortex', 'attractor', 'ground', 'trail', 'light', 'renderer', 'mesh', 'onDeath']),
   };
 }
 const pick = (o, ks) => Object.fromEntries(ks.filter(k => k in o).map(k => [k, o[k]]));
@@ -93,7 +96,7 @@ export const FX_PRESETS = {
   'Fire Explosion': () => defaultEffect({ name: 'Fire Explosion', duration: 2.5, loop: false, emitters: [
     defaultEmitter({ name: 'Blast', texture: 'burst', rate: 0, loop: false, bursts: [{ t: 0, count: 1 }], life: [0.7, 0.7], speed: [0, 0], size: [3, 3], rotation: [0, 360], spin: [0, 0], flipbook: { layout: '4x4', mode: 'oneshot', fps: [16, 16], startRandom: false, blendFrames: true }, lightEmission: 1, intensity: 2.2, alphaCurve: [[0, 1], [0.7, 1], [1, 0]], sizeCurve: [[0, 1], [1, 1]], gradient: G([0, '#fff3c4', 1], [1, '#ff6a1a', 1]), shape: { type: 'point', radius: 0, angle: 0, size: [1, 1, 1], style: 'volume', inout: 'outward', partial: 1 } }),
     defaultEmitter({ name: 'Fireballs', texture: 'flame', rate: 0, loop: false, bursts: [{ t: 0, count: 18 }], life: [0.6, 1.1], speed: [3, 7], size: [0.6, 1.1], drag: 2.2, acceleration: [0, 1.5, 0], flipbook: { layout: '4x4', mode: 'loop', fps: [18, 18], startRandom: true, blendFrames: true }, lightEmission: 0.9, intensity: 1.5, gradient: G([0, '#ffe9a0', 1], [0.4, '#ff8a22', 1], [1, '#4a1204', 1]), shape: { type: 'sphere', radius: 0.2, angle: 0, size: [1, 1, 1], style: 'volume', inout: 'outward', partial: 1 } }),
-    defaultEmitter({ name: 'Debris', texture: 'spark', rate: 0, loop: false, bursts: [{ t: 0, count: 40 }], life: [1.2, 2], speed: [4, 10], size: [0.05, 0.1], acceleration: [0, -14, 0], stretch: 0.06, orientation: 'velocity', ground: { enabled: true, y: 0, bounce: 0.35, friction: 0.3, kill: false }, gradient: G([0, '#ffd27a', 1], [1, '#ff4a0a', 1]), intensity: 2.4, shape: { type: 'hemisphere', radius: 0.2, angle: 0, size: [1, 1, 1], style: 'volume', inout: 'outward', partial: 1 } }),
+    defaultEmitter({ name: 'Debris', renderer: 'mesh', mesh: { shape: 'shard', lit: true, tumble: 3 }, texture: 'spark', rate: 0, loop: false, bursts: [{ t: 0, count: 40 }], life: [1.2, 2], speed: [4, 10], size: [0.05, 0.1], acceleration: [0, -14, 0], stretch: 0.06, orientation: 'velocity', ground: { enabled: true, y: 0, bounce: 0.35, friction: 0.3, kill: false }, gradient: G([0, '#ffd27a', 1], [1, '#ff4a0a', 1]), intensity: 2.4, shape: { type: 'hemisphere', radius: 0.2, angle: 0, size: [1, 1, 1], style: 'volume', inout: 'outward', partial: 1 } }),
     defaultEmitter({ name: 'Shockwave', texture: 'ring', rate: 0, loop: false, bursts: [{ t: 0, count: 1 }], life: [0.5, 0.5], speed: [0, 0], size: [6, 6], spin: [0, 0], rotation: [0, 0], orientation: 'horizontal', sizeCurve: [[0, 0.1], [1, 1]], alphaCurve: [[0, 1], [1, 0]], gradient: G([0, '#ffffff', 1], [1, '#ffb066', 1]), intensity: 1.6, shape: { type: 'point', radius: 0, angle: 0, size: [1, 1, 1], style: 'volume', inout: 'outward', partial: 1 } }),
     defaultEmitter({ name: 'Smoke', texture: 'puff', rate: 0, loop: false, bursts: [{ t: 0.1, count: 14 }], life: [1.5, 2.4], speed: [0.8, 2.2], size: [1.2, 2], drag: 1.5, acceleration: [0, 0.8, 0], lightEmission: 0, flipbook: { layout: '4x4', mode: 'oneshot', fps: [10, 10], startRandom: false, blendFrames: true }, alphaCurve: [[0, 0], [0.15, 0.7], [1, 0]], sizeCurve: [[0, 0.5], [1, 1.4]], gradient: G([0, '#46484e', 1], [1, '#16181c', 1]), shape: { type: 'sphere', radius: 0.4, angle: 0, size: [1, 1, 1], style: 'volume', inout: 'outward', partial: 1 } }),
   ] }),

@@ -251,3 +251,9 @@ test('analysis: FFT finds the tone bin; spectrogram sees a pitch sweep rise', ()
   const sp = spectrogram(sw, { size: 512, hop: 256 }), top = f => { let b = 0, v = -1e9; for (let k = 0; k < sp.bins; k++) if (sp.data[f * sp.bins + k] > v) { v = sp.data[f * sp.bins + k]; b = k; } return b; };
   assert.ok(top(sp.frames - 2) > top(1) + 20, `sweep ${top(1)} -> ${top(sp.frames - 2)}`);
 });
+
+test('mesh renderer fields default to sprite and survive normalize', () => {
+  const e = normalizeEffect(defaultEffect({ emitters: [{ name: 'M', renderer: 'mesh', mesh: { shape: 'shard', lit: true, tumble: 2 } }] })).emitters[0];
+  assert.equal(e.renderer, 'mesh'); assert.equal(e.mesh.shape, 'shard');
+  assert.equal(normalizeEffect(defaultEffect({ emitters: [{ name: 'S' }] })).emitters[0].renderer, 'sprite');
+});

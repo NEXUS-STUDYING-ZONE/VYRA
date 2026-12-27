@@ -6,15 +6,22 @@
 import * as THREE from 'three/webgpu';
 import { attribute, texture, vec4, vec2, float, uv, floor, mod, mix } from 'three/tsl';
 import { EffectSim } from './sim.js';
+import { sampleCurve } from './curves.js';
 import { particleTexture } from './textures.js';
 
+const MESH_GEO = {
+  cube: () => new THREE.BoxGeometry(1, 1, 1), sphere: () => new THREE.SphereGeometry(0.5, 12, 8), ico: () => new THREE.IcosahedronGeometry(0.5, 0),
+  cone: () => new THREE.ConeGeometry(0.5, 1, 8), shard: () => { const g = new THREE.TetrahedronGeometry(0.6, 0); g.scale(0.55, 1.3, 0.35); return g; },
+};
 const GRID = { none: 1, '2x2': 2, '4x4': 4, '8x8': 8 };
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _qz = new THREE.Quaternion(), _d = new THREE.Vector3();
 const Z = new THREE.Vector3(0, 0, 1), Y = new THREE.Vector3(0, 1, 0), QX = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 2), _o = { c: [0, 0, 0, 1] };
 
+const _e = new THREE.Euler(), sampleAlpha = (e, s, i) => Math.max(0, Math.min(1, sampleCurve(e.alphaCurve, Math.min(1, s.age[i] / s.life[i])) * 1));
 class EmitterView {
   constructor(sim) {
-    this.sim = sim; const e = sim.em, n = e.maxParticles, G = GRID[e.flipbook?.layout] || 1;
+    this.sim = sim; const e = sim.em, n = e.maxParticles; if (e.renderer === 'mesh') return this.initMesh(sim, n);
+    const G = GRID[e.flipbook?.layout] || 1;
     this.alpha = new THREE.InstancedBufferAttribute(new Float32Array(n), 1);
     this.frame = new THREE.InstancedBufferAttribute(new Float32Array(n), 1);
     const geo = new THREE.PlaneGeometry(1, 1); geo.setAttribute('ialpha', this.alpha); geo.setAttribute('iframe', this.frame);
@@ -31,7 +38,26 @@ class EmitterView {
     this.mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3);
     this.mesh.frustumCulled = false; this.mesh.count = 0; this.mesh.renderOrder = (e.lightEmission ?? 1) > 0.5 ? 10 : 5;
   }
+  initMesh(sim, n) {
+    const e = sim.em, M = e.mesh || {}, geo = (MESH_GEO[M.shape] || MESH_GEO.cube)(); this.isMesh = true; this.alpha = null;
+    this.ialpha = new THREE.InstancedBufferAttribute(new Float32Array(n), 1); geo.setAttribute('ialpha', this.ialpha);
+    const mat = M.lit === false ? new THREE.MeshBasicNodeMaterial({ toneMapped: false }) : new THREE.MeshStandardNodeMaterial({ roughness: 0.65, metalness: 0.1 });
+    mat.transparent = true; mat.depthWrite = true; mat.opacityNode = attribute('ialpha', 'float');
+    this.mesh = new THREE.InstancedMesh(geo, mat, n); this.mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3);
+    this.mesh.frustumCulled = false; this.mesh.count = 0; this.mesh.renderOrder = 6;
+  }
+  updateMesh() {
+    const s = this.sim, e = s.em, m = this.mesh, cc = m.instanceColor.array, ca = this.ialpha.array, tm = e.mesh?.tumble ?? 1, I = e.intensity;
+    m.count = s.count;
+    for (let i = 0; i < s.count; i++) {
+      s.evalParticle(i, _o); const j = i * 3, a = s.rot[i] * tm, sd = s.seed[i] * 6.283; _p.set(s.pos[j], s.pos[j + 1], s.pos[j + 2]);
+      _q.setFromEuler(_e.set(a + sd, a * 0.7 + sd * 2, a * 1.3)); _s.set(_o.size, _o.size, _o.size);
+      m.setMatrixAt(i, _m.compose(_p, _q, _s)); cc[j] = _o.c[0] * I; cc[j + 1] = _o.c[1] * I; cc[j + 2] = _o.c[2] * I; ca[i] = sampleAlpha(e, s, i) * _o.c[3];
+    }
+    m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; this.ialpha.needsUpdate = true;
+  }
   update(camera) {
+    if (this.isMesh) return this.updateMesh();
     const s = this.sim, e = s.em, m = this.mesh, ca = this.alpha.array, cf = this.frame.array, cc = m.instanceColor.array, orient = e.orientation || 'camera', zo = e.zOffset || 0;
     const velOrient = orient === 'velocity' || (orient === 'camera' && e.stretch > 0);
     m.count = s.count;
