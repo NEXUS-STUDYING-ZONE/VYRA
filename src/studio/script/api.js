@@ -2,9 +2,9 @@
    Python (Pyodide) and JavaScript (window.VYRA_API) use exactly the same methods, so a script written once works in both.
    Every change goes through studio.history (undoable) and the same validators as the UI. */
 import * as THREE from 'three/webgpu';
-import { FX_PRESETS, defaultEmitter } from '../fx/fxdoc.js';
-import { SFX_PRESETS, defaultLayer, validateSfx } from '../fx/sfx.js';
-import { SKILL_PRESETS, defaultTrack, defaultClip, TRACK_TYPES, validateSkill } from '../fx/skill.js';
+import { FX_PRESETS, defaultEffect, defaultEmitter, EMITTER_TEMPLATES } from '../fx/fxdoc.js';
+import { SFX_PRESETS, defaultSfx, defaultLayer, validateSfx } from '../fx/sfx.js';
+import { SKILL_PRESETS, defaultSkill, defaultTrack, defaultClip, TRACK_TYPES, validateSkill } from '../fx/skill.js';
 import { validateEffect } from '../fx/fxdoc.js';
 import { getPath, setPath, mergePatch } from './paths.js';
 import { PRIMITIVES } from '../objects/primitives.js';
@@ -23,12 +23,13 @@ export const DOCS = {
   presets: 'presets() -> {effect:[..], sound:[..], skill:[..]}',
   list: 'list(kind) -> names. kind = effect | sound | skill',
   get: 'get(kind, name) -> the full JSON document',
-  add: 'add(kind, preset_or_doc) -> name. A preset name ("Fire") or a full document dict',
+  add: 'add(kind, preset_or_doc) -> name. A preset name ("Fire"), a full document dict, or "empty" for a blank document to build yourself',
   set: 'set(kind, name, path, value) -> ok. path like "emitters.Flames.rate" / "layers.0.env.a" / "tracks.VFX.clips.0.t"',
   read: 'read(kind, name, path) -> value at path',
   patch: 'patch(kind, name, {..}) -> ok. Deep merge; for lists use {"emitters": {"Flames": {"rate": 80}}}',
   remove: 'remove(kind, name)', select: 'select(kind, name)', duplicate: 'duplicate(kind, name) -> new name',
-  add_emitter: 'add_emitter(effect, {..fields}) -> emitter name', add_layer: 'add_layer(sound, {..fields}) -> layer index',
+  add_emitter: 'add_emitter(effect, {..fields}, template=None) -> emitter name; template is one of emitter_templates() (e.g. "Dust ring (expanding)"), fields override it',
+  emitter_templates: 'emitter_templates() -> {name: description}', add_layer: 'add_layer(sound, {..fields}) -> layer index',
   add_track: 'add_track(skill, type, name=None) -> track name; type = vfx|sfx|anim|shake|flash|event',
   add_clip: 'add_clip(skill, track, {t, dur, ref, params}) -> ok. track = name or type',
   validate: 'validate(kind, name) -> list of problems ([] = ok)',
@@ -74,11 +75,13 @@ export class StudioApi {
     return { workspace: this.ws.ws, effects: l.effects.length, sounds: l.sounds.length, skills: l.skills.length, current: { effect: c('effect'), sound: c('sound'), skill: c('skill') },
       scene: this.s.allObjects().map(o => o.name), selection: this.s.selection.map(o => o.name), undo: this.s.history.undos.length, redo: this.s.history.redos.length, project: this.s.project.name, dirty: this.s.project.dirty };
   }
+  m_emitter_templates() { return Object.fromEntries(Object.entries(EMITTER_TEMPLATES).map(([k, t]) => [k, t.desc])); }
   m_presets() { return Object.fromEntries(Object.entries(PRESETS).map(([k, v]) => [k, Object.keys(v)])); }
   m_list({ kind }) { if (!PRESETS[kind]) throw new Error('kind must be effect | sound | skill'); return this.lib.list(kind).map(d => d.name); }
   m_get({ kind, name }) { return clone(this.doc(kind, name)); }
   m_add({ kind, doc }) {
     if (!PRESETS[kind]) throw new Error('kind must be effect | sound | skill');
+    if (doc == null || doc === '' || /^(empty|blank|new)$/i.test(doc)) doc = { effect: defaultEffect, sound: defaultSfx, skill: defaultSkill }[kind]();   // empty document, build everything yourself
     const d = typeof doc === 'string' ? (PRESETS[kind][doc] ? PRESETS[kind][doc]() : (() => { throw new Error(`no ${kind} preset "${doc}" (have: ${Object.keys(PRESETS[kind]).join(', ')})`); })()) : doc;
     return this.lib.add(kind, d, 'Script add').name;
   }
@@ -88,7 +91,8 @@ export class StudioApi {
   m_remove({ kind, name }) { this.lib.remove(kind, this.doc(kind, name).id); return true; }
   m_select({ kind, name }) { this.lib.select(kind, this.doc(kind, name).id); return true; }
   m_duplicate({ kind, name }) { return this.lib.duplicate(kind, this.doc(kind, name).id).name; }
-  m_add_emitter({ effect, fields }) { const em = defaultEmitter({ ...(fields || {}) }); if (!fields?.name) em.name = 'Emitter ' + (this.doc('effect', effect).emitters.length + 1); this._edit('effect', effect, 'Script add emitter', d => d.emitters.push(em)); return em.name; }
+  m_add_emitter({ effect, fields, template }) {
+    let em; if (template) { const t = EMITTER_TEMPLATES[template]; if (!t) throw new Error(`unknown emitter template '${template}'. Available: ${Object.keys(EMITTER_TEMPLATES).join(', ')}`); em = t.make(); if (fields) mergePatch(em, fields); } else em = defaultEmitter({ ...(fields || {}) }); if (!fields?.name) em.name = 'Emitter ' + (this.doc('effect', effect).emitters.length + 1); this._edit('effect', effect, 'Script add emitter', d => d.emitters.push(em)); return em.name; }
   m_add_layer({ sound, fields }) { let i = 0; this._edit('sound', sound, 'Script add layer', d => { d.layers.push(defaultLayer({ seed: d.layers.length + 1, ...(fields || {}) })); i = d.layers.length - 1; }); return i; }
   m_add_track({ skill, type, name }) { if (!TRACK_TYPES.includes(type)) throw new Error(`track type must be one of ${TRACK_TYPES.join(', ')}`); const t = defaultTrack(type, { name: name || type.toUpperCase() }); this._edit('skill', skill, 'Script add track', d => d.tracks.push(t)); return t.name; }
   m_add_clip({ skill, track, clip }) {

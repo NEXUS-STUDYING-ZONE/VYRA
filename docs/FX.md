@@ -26,6 +26,8 @@ node tools/fx-cli.mjs project saved-studio-project.json     # validates the fx i
 npm test                                                    # fx.test.mjs: 15 tests (43 with the mesh tests)
 ```
 
+See also: [VFX-GUIDE.md](VFX-GUIDE.md) (building effects from scratch, UI and Python).
+
 ## v2 features (all in `src/studio/fx/`)
 - **VFX emitters** (Roblox ParticleEmitter + Niagara-style modules): lightEmission (additive↔alpha), orientation, squash, zOffset, direction/acceleration, velocityInheritance, timeScale, speed/rate curves, flipbook (layout/mode/fps), noise, vortex, attractor, ground collision, sub-emitters (`onDeath`), shape (style/in-out/partial), 13 procedural textures + custom imported images (`custom:<id>`, stored in project `fx.assets`).
 - **SFX engine** (`sfx.js` + `dsp.js`): osc (+FM ratio/depth, pulse width), noise, **sample layers** (imported audio, mono ≤22.05 kHz, ≤10 s, stored in project `fx.audio`), per-layer filter/envelope, effects chain (distortion, reverb, compressor, echo, flange, …; reorder/enable in UI), reverb/echo tails, 3D audio (PannerNode: rolloff, min/max distance; listener = Studio camera).

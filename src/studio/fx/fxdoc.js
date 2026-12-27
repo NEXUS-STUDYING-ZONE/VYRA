@@ -42,7 +42,11 @@ function EMITTER_V2(over = {}) {
 }
 const pick = (o, ks) => Object.fromEntries(ks.filter(k => k in o).map(k => [k, o[k]]));
 
-export const defaultEmitter = (over = {}) => ({
+const isPlain = v => v && typeof v === 'object' && !Array.isArray(v);
+const fillDeep = (base, over) => { const o = { ...base }; for (const [k, v] of Object.entries(over)) o[k] = isPlain(base[k]) && isPlain(v) ? fillDeep(base[k], v) : v; return o; };
+/** Partial nested objects are completed with defaults: { mesh: { shape: 'rock' } } keeps mesh.lit / tumble, { shape: { type: 'ring' } } keeps the other shape fields. */
+export const defaultEmitter = (over = {}) => { const base = rawEmitter({}), out = rawEmitter(over); for (const k of Object.keys(base)) if (isPlain(base[k]) && isPlain(over[k])) out[k] = fillDeep(base[k], over[k]); return out; };
+const rawEmitter = (over = {}) => ({
   id: uid('em'), name: 'Emitter', enabled: true,
   start: 0, duration: 1, loop: true, rate: 40, bursts: [],           // bursts:[{t,count}]
   maxParticles: 400, seed: 1, space: 'local',                        // local: moves with the effect, world: stays behind
@@ -197,3 +201,20 @@ Object.assign(FX_PRESETS, {
     defaultEmitter({ name: 'Flash', texture: 'glow', rate: 0, loop: false, bursts: [{ t: 0, count: 1 }], life: [0.14, 0.14], speed: [0, 0], size: [3, 3], spin: [0, 0], gradient: G([0, '#fff2d6', 1], [1, '#ffbf70', 1]), intensity: 1.6, light: { enabled: true, color: '#ffc880', intensity: 4, range: 9, flicker: 0 } }),
   ] }),
 });
+
+/* ---------- emitter templates: building blocks anyone can drop into any effect (menu "Add emitter", script add_emitter(template=...)).
+   Each is a normal emitter taken from a reference effect: after adding, every property is editable in the panels. ---------- */
+const T = (preset, name, desc) => ({ desc, make: () => { const e = FX_PRESETS[preset]().emitters.find(x => x.name === name); e.id = uid('em'); return e; } });
+export const EMITTER_TEMPLATES = {
+  'Dust ring (expanding)': T('Ground Slam', 'Dust Ring', 'Billow dust shot outward in a ring, slows with drag, curl-noise swirl'),
+  'Dust plume (rising)': T('Ground Slam', 'Dust Plume', 'Dust cloud that rises and grows'),
+  'Fine dust (particles)': T('Ground Slam', 'Fine Dust', 'Small grains that hang in the air'),
+  'Rock debris (bouncing)': T('Ground Slam', 'Rocks', 'Irregular rock meshes: ballistic, bounce, roll to a stop; fires "On ground hit"'),
+  'Impact puff (small)': T('Ground Slam', 'Rock Puff', 'Small dust puff, meant as the target of "On ground hit → spawn"'),
+  'Shock ring (ground)': T('Ground Slam', 'Shock Ring', 'Flat ring that expands across the ground'),
+  'Flash + light': T('Ground Slam', 'Flash', 'Short glow with a point light'),
+  'Spark burst (trails)': T('Parry Spark', 'Sparks', 'Fast streaks with ribbon trails'),
+  'Flame (looping)': T('Bonfire', 'Flame', 'Looping flame sprite with light'),
+  'Embers (rising)': T('Bonfire', 'Embers', 'Sparks drifting up with a noise field'),
+  'Smoke (soft)': T('Bonfire', 'Smoke', 'Slow rising smoke'),
+};

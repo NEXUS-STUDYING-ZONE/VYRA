@@ -257,3 +257,10 @@ test('mesh renderer fields default to sprite and survive normalize', () => {
   assert.equal(e.renderer, 'mesh'); assert.equal(e.mesh.shape, 'shard');
   assert.equal(normalizeEffect(defaultEffect({ emitters: [{ name: 'S' }] })).emitters[0].renderer, 'sprite');
 });
+
+test('partial nested emitter fields are completed with defaults (scripts / hand-written JSON)', () => {
+  const e = defaultEmitter({ mesh: { shape: 'rock' }, shape: { type: 'ring' }, noise: { mode: 'curl' }, flipbook: { layout: '4x4' }, ground: { enabled: true } });
+  assert.equal(e.mesh.shape, 'rock'); assert.equal(e.mesh.lit, true); assert.equal(e.shape.type, 'ring'); assert.equal(e.shape.radius, 0.2);
+  assert.equal(e.noise.mode, 'curl'); assert.equal(e.noise.frequency, 1); assert.equal(e.flipbook.layout, '4x4'); assert.equal(e.flipbook.fps[0], 12);
+  assert.deepEqual(validateEffect(normalizeEffect(defaultEffect({ emitters: [e] }))), []);
+});

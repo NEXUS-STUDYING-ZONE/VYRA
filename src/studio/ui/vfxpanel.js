@@ -3,10 +3,11 @@ import { h, icon, clear } from './dom.js';
 import { hex, toHex } from '../fx/curves.js';
 import { fileButtons, num, range2, vec3, select, check, text, section, btn, curveEditor, gradientEditor } from './fxui.js';
 import { openMenu } from './menu.js';
-import { FX_PRESETS, defaultEffect, defaultEmitter, SHAPES, ORIENTATIONS, FLIP_LAYOUTS, FLIP_MODES, SHAPE_STYLES, RENDERERS, MESH_SHAPES, SHAPE_INOUT, uid } from '../fx/fxdoc.js';
+import { FX_PRESETS, defaultEffect, defaultEmitter, SHAPES, ORIENTATIONS, FLIP_LAYOUTS, FLIP_MODES, SHAPE_STYLES, RENDERERS, MESH_SHAPES, SHAPE_INOUT, EMITTER_TEMPLATES, uid } from '../fx/fxdoc.js';
 import { BUILTIN, SHEET_LAYOUT, imageToAsset } from '../fx/textures.js';
 import { toast } from './dialogs.js';
 
+const uniqueName = (n, names) => { if (!names.includes(n)) return n; let i = 2; while (names.includes(`${n} ${i}`)) i++; return `${n} ${i}`; };
 export class VfxPanel {
   constructor(studio, runtime, right, dock) {
     this.s = studio; this.lib = studio.fx; this.rt = runtime; this.right = right; this.dock = dock; this.em = null; this.self = false;
@@ -22,6 +23,7 @@ export class VfxPanel {
     try { this.lib.edit('effect', f.id, label, fn); } finally { this.self = false; }
     if (rebuild) this.render();
   }
+  addEmitter(n) { this.em = n.id; this.edit('Add emitter', d => d.emitters.push(n), true); }
   editEm(label, fn, rebuild = false) { const id = this.emitter?.id; this.edit(label, d => { const e = d.emitters.find(x => x.id === id); if (e) fn(e, d); }, rebuild); }
 
   render() {
@@ -44,7 +46,7 @@ export class VfxPanel {
       h('button', { class: 'nm linkbtn', type: 'button', text: e.name, onclick: () => { this.em = e.id; this.render(); } }))));
     const eb = (ic, t, run, dis) => h('button', { class: 'icon-btn', type: 'button', title: t, 'aria-label': t, disabled: dis, onclick: run }, icon(ic, 16));
     r.append(h('section', { class: 'panel scroll' },
-      h('header', {}, h('b', { text: 'Effect' }), h('span', { class: 'grow' }), eb('plus', 'Add emitter', () => { const n = defaultEmitter({ name: 'Emitter ' + (f.emitters.length + 1) }); this.em = n.id; this.edit('Add emitter', d => d.emitters.push(n), true); }),
+      h('header', {}, h('b', { text: 'Effect' }), h('span', { class: 'grow' }), eb('plus', 'Add emitter (blank or from a template)', ev => openMenu([{ label: 'Blank emitter', run: () => this.addEmitter(defaultEmitter({ name: 'Emitter ' + (f.emitters.length + 1) })) }, ...Object.entries(EMITTER_TEMPLATES).map(([k, t]) => ({ label: k, run: () => { const n = t.make(); n.name = uniqueName(n.name, f.emitters.map(x => x.name)); this.addEmitter(n); } }))], ev.currentTarget)),
         eb('copy', 'Duplicate emitter', () => { const c = JSON.parse(JSON.stringify(em)); c.id = uid('em'); c.name += ' Copy'; this.em = c.id; this.edit('Duplicate emitter', d => d.emitters.push(c), true); }, !em),
         eb('trash', 'Delete emitter', () => { this.em = null; this.edit('Delete emitter', d => { d.emitters = d.emitters.filter(x => x.id !== em.id); }, true); }, !em)),
       h('div', { class: 'body pad' },
