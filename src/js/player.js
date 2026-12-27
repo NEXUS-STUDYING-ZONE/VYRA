@@ -66,7 +66,7 @@ $('fs').onclick=()=>{const el=document.documentElement;
    Real now: stamina, dodge, guard (hold), healing flask, lock-on, death/respawn. Waiting for a combat system: damage dealt/received,
    souls and boss data. Those are driven through VYRA.damage / heal / gainSouls / boss(), and attacks fire a 'vyra:attack' event. */
 const stats={hp:100,maxHp:100,st:100,maxSt:100,souls:0,flasks:3,maxFlasks:3,stDelay:0,exhausted:false,
-  dodgeT:0,dodgeCd:0,dodgeDir:{x:0,z:0},atkT:0,guard:false,flaskT:0,healLeft:0,dead:false,deadT:0,lock:null,hurt:0,
+  dodgeT:0,dodgeCd:0,dodgeDir:{x:0,z:0},atkT:0,clip:null,queued:null,hitOn:false,comboT:0,guard:false,flaskT:0,healLeft:0,dead:false,deadT:0,lock:null,hurt:0,
   DODGE_COST:25,DODGE_TIME:.32,DODGE_CD:.9,JUMP_COST:10,LIGHT_COST:15,HEAVY_COST:30};
 const hudEl={hpFill:$('hpFill'),hpGhost:$('hpGhost'),hpBar:$('hpBar'),stFill:$('stFill'),stBar:$('stBar'),dodge:$('dodge'),dodgeCd:$('dodgeCd'),
   flask:$('flask'),flaskN:$('flaskN'),guard:$('guard'),lock:$('lock'),reticle:$('reticle'),hurt:$('hurt'),death:$('death'),
@@ -74,6 +74,8 @@ const hudEl={hpFill:$('hpFill'),hpGhost:$('hpGhost'),hpBar:$('hpBar'),stFill:$('
 const hudCache={};
 function setVar(el,key,v){const k=Math.round(v*500);if(hudCache[key]===k)return;hudCache[key]=k;el.style.setProperty('--v',v)}
 function spent(btn){btn.classList.add('spent');setTimeout(()=>btn.classList.remove('spent'),280)}
+const ANIM={clips:{}};
+fetch('assets/anim/hero-combat.json').then(r=>r.json()).then(j=>{for(const [n,c] of Object.entries(j.clips)){c.channels=[...new Set(c.keys.flatMap(k=>Object.keys(k.v)))];ANIM.clips[n]=c}}).catch(e=>console.warn('[anim] clips unavailable',e));
 const moveMul=()=>(stats.guard?.55:1)*(stats.atkT>0?.35:1)*(stats.flaskT>0?.4:1);
 function damage(n,o={}){if(stats.dead)return;
   if(stats.guard&&!o.unblockable&&stats.st>0){stats.st=Math.max(0,stats.st-n*.8);stats.stDelay=1;n*=.3}   /* a raised guard absorbs most of the hit and costs stamina */
@@ -88,6 +90,8 @@ function respawn(){stats.dead=false;stats.hp=stats.maxHp;stats.st=stats.maxSt;st
   player.x=-3;player.z=13;resetCamera()}
 const busy=()=>stats.dead||stats.dodgeT>0||stats.atkT>0||stats.flaskT>0||motion.air;
 function tryDodge(){
+  const canCancel=stats.atkT>0&&stats.atkDur-stats.atkT>=((ANIM.clips[stats.clip]||{}).cancel||stats.atkDur*.7)*.8;
+  if(canCancel){stats.atkT=0;stats.clip=null;stats.queued=null}
   if(busy()||stats.dodgeCd>0||stats.st<stats.DODGE_COST){spent(hudEl.dodge);return false}
   let ix=0,iy=0;if(keys.KeyD||keys.ArrowRight)ix+=1;if(keys.KeyA||keys.ArrowLeft)ix-=1;if(keys.KeyW||keys.ArrowUp)iy+=1;if(keys.KeyS||keys.ArrowDown)iy-=1;
   ix+=joy.x;iy+=joy.y;
@@ -96,10 +100,19 @@ function tryDodge(){
   if(l>.2){dx=(fx*iy+rx*ix)/l;dz=(fz*iy+rz*ix)/l}else{dx=Math.sin(player.yaw);dz=Math.cos(player.yaw)}   /* no input: dodge forward */
   stats.dodgeDir.x=dx;stats.dodgeDir.z=dz;stats.dodgeT=stats.DODGE_TIME;stats.dodgeCd=stats.DODGE_CD;
   stats.st-=stats.DODGE_COST;stats.stDelay=.9;for(let i=0;i<8;i++)spawnPuff();return true}
-function attack(heavy){const cost=heavy?stats.HEAVY_COST:stats.LIGHT_COST,b=heavy?hudEl.heavy:hudEl.light;
-  if(busy()||stats.st<cost){spent(b);return}
-  stats.st-=cost;stats.stDelay=.8;stats.atkDur=heavy?.8:.5;stats.atkT=stats.atkDur;stats.atkHeavy=!!heavy;slashFx(heavy);
-  window.dispatchEvent(new CustomEvent('vyra:attack',{detail:{heavy,x:player.x,z:player.z,yaw:player.yaw}}))}
+let lastLight=0;
+function startAttack(name){
+  const heavy=name==='heavy',cost=heavy?stats.HEAVY_COST:stats.LIGHT_COST;
+  if(stats.st<cost){spent(heavy?hudEl.heavy:hudEl.light);return false}
+  const c=ANIM.clips[name],dur=c?c.dur:(heavy?1.05:.6);
+  stats.st-=cost;stats.stDelay=.8;stats.clip=name;stats.atkDur=dur;stats.atkT=dur;stats.atkHeavy=heavy;stats.queued=null;stats.hitOn=false;
+  if(!heavy)lastLight=name==='light1'?1:2;else lastLight=0;
+  slashFx(heavy);
+  window.dispatchEvent(new CustomEvent('vyra:attack',{detail:{heavy,clip:name,x:player.x,z:player.z,yaw:player.yaw}}));return true}
+function attack(heavy){
+  if(stats.dead||stats.dodgeT>0||stats.flaskT>0||motion.air)return;
+  if(stats.atkT>0){stats.queued=heavy?'heavy':'light';return}                       /* input buffer: acted on when the cancel window opens */
+  startAttack(heavy?'heavy':(stats.comboT>0&&lastLight===1?'light2':'light1'))}
 function setGuard(on){on=on&&!stats.dead;if(stats.guard===on)return;stats.guard=on;hudEl.guard.setAttribute('aria-pressed',on);hudEl.guard.classList.toggle('on',on)}
 function useFlask(){if(busy()||stats.flasks<=0||stats.hp>=stats.maxHp){spent(hudEl.flask);return}
   stats.flasks--;stats.flaskT=.9;stats.healLeft=45}
@@ -118,6 +131,12 @@ window.addEventListener('keyup',e=>{if(e.code==='KeyL')setGuard(false)});
 window.addEventListener('blur',()=>setGuard(false));
 const _lp=new THREE.Vector3();let soulsShown=0;
 function updateHud(dt,running,moving){
+  if(stats.comboT>0)stats.comboT-=dt;
+  if(stats.atkT>0){
+    const el=stats.atkDur-stats.atkT,c=ANIM.clips[stats.clip];
+    stats.hitOn=!!(c&&c.active&&el>=c.active[0]&&el<=c.active[1]);
+    if(stats.queued&&el>=(c?c.cancel:stats.atkDur*.7)){const q=stats.queued;stats.queued=null;startAttack(q==='heavy'?'heavy':(lastLight===1?'light2':'light1'))}
+  }else if(stats.clip){stats.clip=null;stats.hitOn=false;if(!stats.atkHeavy)stats.comboT=.45}
   for(const k of ['dodgeT','dodgeCd','atkT','flaskT'])if(stats[k]>0)stats[k]=Math.max(0,stats[k]-dt);
   if(stats.healLeft>0){const h=Math.min(stats.healLeft,50*dt);stats.healLeft-=h;heal(h)}
   if(stats.dead){stats.deadT-=dt;if(stats.deadT<=0)respawn()}

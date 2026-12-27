@@ -1,0 +1,334 @@
+{
+  "format": "vyra-clips",
+  "version": 1,
+  "about": "Upper-body action clips layered over the locomotion (as in Souls-like / God of War animation graphs). Times in seconds. Channels (radians): xR/xL arm raise (negative = forward/up), zR/zL arm adduction (large = at the side), eR/eL elbow bend, hR wrist, tw torso twist (+ = sword shoulder forward), ln lean forward, sd side lean, cr crouch, lg lunge (m), hd head pitch. A channel not listed in a key holds its last value. ease: smooth | in | out | snap | lin. Phases: active = hit window, cancel = time when the next attack / dodge may interrupt.",
+  "clips": {
+    "light1": {
+      "dur": 0.62,
+      "blendIn": 0.07,
+      "blendOut": 0.16,
+      "active": [
+        0.26,
+        0.37
+      ],
+      "cancel": 0.44,
+      "keys": [
+        {
+          "t": 0.0,
+          "v": {
+            "xR": -0.7,
+            "zR": 1.0,
+            "eR": 1.1,
+            "hR": 0,
+            "xL": -1.0,
+            "zL": 1.0,
+            "eL": 1.9,
+            "tw": 0,
+            "ln": 0,
+            "cr": 0.1,
+            "lg": 0
+          }
+        },
+        {
+          "t": 0.2,
+          "ease": "out",
+          "v": {
+            "xR": -2.45,
+            "zR": 0.85,
+            "eR": 1.7,
+            "hR": 0.3,
+            "tw": -0.6,
+            "ln": -0.12,
+            "cr": 0.18,
+            "lg": -0.03,
+            "xL": -0.8,
+            "eL": 1.6
+          }
+        },
+        {
+          "t": 0.3,
+          "ease": "snap",
+          "v": {
+            "xR": -1.3,
+            "zR": 0.8,
+            "eR": 0.25,
+            "hR": -0.3,
+            "tw": 0.65,
+            "ln": 0.22,
+            "cr": 0.22,
+            "lg": 0.18
+          }
+        },
+        {
+          "t": 0.38,
+          "ease": "out",
+          "v": {
+            "xR": -1.0,
+            "zR": 0.85,
+            "eR": 0.35,
+            "tw": 0.75,
+            "ln": 0.26,
+            "lg": 0.22
+          }
+        },
+        {
+          "t": 0.62,
+          "ease": "smooth",
+          "v": {
+            "xR": -0.7,
+            "zR": 1.0,
+            "eR": 1.1,
+            "hR": 0,
+            "xL": -1.0,
+            "eL": 1.9,
+            "tw": 0,
+            "ln": 0,
+            "cr": 0.1,
+            "lg": 0
+          }
+        }
+      ]
+    },
+    "light2": {
+      "dur": 0.6,
+      "blendIn": 0.06,
+      "blendOut": 0.16,
+      "active": [
+        0.24,
+        0.35
+      ],
+      "cancel": 0.42,
+      "keys": [
+        {
+          "t": 0.0,
+          "v": {
+            "xR": -1.0,
+            "zR": 0.9,
+            "eR": 0.4,
+            "hR": 0,
+            "xL": -1.0,
+            "zL": 1.0,
+            "eL": 1.9,
+            "tw": 0.7,
+            "ln": 0.2,
+            "cr": 0.2,
+            "lg": 0.15
+          }
+        },
+        {
+          "t": 0.16,
+          "ease": "out",
+          "v": {
+            "xR": -1.5,
+            "zR": 0.7,
+            "eR": 1.4,
+            "hR": 0.2,
+            "tw": 0.8,
+            "ln": -0.05,
+            "cr": 0.16,
+            "lg": 0.02
+          }
+        },
+        {
+          "t": 0.28,
+          "ease": "snap",
+          "v": {
+            "xR": -1.35,
+            "zR": 0.45,
+            "eR": 0.2,
+            "hR": -0.2,
+            "tw": -0.75,
+            "ln": 0.15,
+            "cr": 0.2,
+            "lg": 0.17
+          }
+        },
+        {
+          "t": 0.37,
+          "ease": "out",
+          "v": {
+            "xR": -1.2,
+            "zR": 0.55,
+            "eR": 0.3,
+            "tw": -0.85,
+            "ln": 0.2,
+            "lg": 0.2
+          }
+        },
+        {
+          "t": 0.6,
+          "ease": "smooth",
+          "v": {
+            "xR": -0.7,
+            "zR": 1.0,
+            "eR": 1.1,
+            "hR": 0,
+            "tw": 0,
+            "ln": 0,
+            "cr": 0.1,
+            "lg": 0
+          }
+        }
+      ]
+    },
+    "heavy": {
+      "dur": 1.05,
+      "blendIn": 0.1,
+      "blendOut": 0.2,
+      "active": [
+        0.55,
+        0.67
+      ],
+      "cancel": 1.0,
+      "keys": [
+        {
+          "t": 0.0,
+          "v": {
+            "xR": -0.7,
+            "zR": 1.0,
+            "eR": 1.1,
+            "hR": 0,
+            "xL": -1.0,
+            "zL": 1.0,
+            "eL": 1.9,
+            "tw": 0,
+            "ln": 0,
+            "cr": 0.1,
+            "lg": 0
+          }
+        },
+        {
+          "t": 0.45,
+          "ease": "smooth",
+          "v": {
+            "xR": -3.0,
+            "zR": 0.9,
+            "eR": 1.9,
+            "hR": 0.4,
+            "tw": -0.3,
+            "ln": -0.3,
+            "cr": 0.28,
+            "lg": -0.06,
+            "xL": -1.3,
+            "zL": 0.8,
+            "eL": 1.8
+          }
+        },
+        {
+          "t": 0.58,
+          "ease": "snap",
+          "v": {
+            "xR": -1.2,
+            "zR": 0.8,
+            "eR": 0.15,
+            "hR": -0.4,
+            "tw": 0.5,
+            "ln": 0.5,
+            "cr": 0.35,
+            "lg": 0.34,
+            "xL": -0.9,
+            "zL": 1.0
+          }
+        },
+        {
+          "t": 0.72,
+          "ease": "out",
+          "v": {
+            "xR": -0.9,
+            "zR": 0.85,
+            "eR": 0.2,
+            "ln": 0.55,
+            "cr": 0.38,
+            "lg": 0.38
+          }
+        },
+        {
+          "t": 1.05,
+          "ease": "smooth",
+          "v": {
+            "xR": -0.7,
+            "zR": 1.0,
+            "eR": 1.1,
+            "hR": 0,
+            "xL": -1.0,
+            "eL": 1.9,
+            "tw": 0,
+            "ln": 0,
+            "cr": 0.1,
+            "lg": 0
+          }
+        }
+      ]
+    },
+    "guard": {
+      "dur": 1,
+      "blendIn": 0.1,
+      "blendOut": 0.15,
+      "keys": [
+        {
+          "t": 0,
+          "v": {
+            "xL": -1.0,
+            "zL": 1.0,
+            "eL": 1.9,
+            "xR": -0.7,
+            "zR": 1.0,
+            "eR": 1.1,
+            "cr": 0.14,
+            "ln": 0.05,
+            "tw": -0.1,
+            "hd": 0.04
+          }
+        }
+      ]
+    },
+    "flask": {
+      "dur": 0.9,
+      "blendIn": 0.2,
+      "blendOut": 0.25,
+      "keys": [
+        {
+          "t": 0.0,
+          "v": {
+            "xL": -0.3,
+            "zL": 1.1,
+            "eL": 0.6,
+            "hd": 0
+          }
+        },
+        {
+          "t": 0.28,
+          "ease": "out",
+          "v": {
+            "xL": -1.15,
+            "zL": 0.7,
+            "eL": 2.35,
+            "hd": -0.32,
+            "cr": 0.06
+          }
+        },
+        {
+          "t": 0.62,
+          "v": {
+            "xL": -1.15,
+            "zL": 0.7,
+            "eL": 2.35,
+            "hd": -0.35,
+            "cr": 0.06
+          }
+        },
+        {
+          "t": 0.9,
+          "ease": "in",
+          "v": {
+            "xL": -0.3,
+            "zL": 1.1,
+            "eL": 0.6,
+            "hd": 0,
+            "cr": 0
+          }
+        }
+      ]
+    }
+  }
+}

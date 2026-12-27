@@ -3,9 +3,15 @@
 /* Full-body locomotion for the VYRA rig (pelvis, spine_01-03, neck, Head, clavicle, upperarm, lowerarm, hand, thigh, calf, foot).
    Everything is expressed in character space, so bone roll does not matter. Layers: idle weight shift + breathing + fidgets,
    gait synced to ground speed (no foot sliding), upper-body counter rotation, head stabilisation, and crouch / jump / landing. */
-let swordP=null;
-function swordAsset(){return swordP||(swordP=fetch('assets/sword.glb').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>parseGLB(b)).then(g=>{
-  g.scene.traverse(o=>{if(o.isMesh){o.castShadow=true;o.material=enhanceCharacterMaterial(o.material)}});return g.scene}).catch(()=>null))}
+/* ===== action clips: keyframed upper-body poses (assets/anim/hero-combat.json), layered over the locomotion ===== */
+function easeK(u,k){return k==='in'?u*u:k==='out'?1-(1-u)*(1-u):k==='snap'?1-Math.pow(1-u,4):k==='lin'?u:u*u*(3-2*u)}
+function sampleClip(c,t){
+  const K=c.keys,out={};let i=0;while(i<K.length-1&&K[i+1].t<=t)i++;
+  const a=K[i],b=K[Math.min(i+1,K.length-1)],e=b.t>a.t?easeK(Math.max(0,Math.min(1,(t-a.t)/(b.t-a.t))),b.ease):0;
+  const val=(j,ch)=>{for(let q=j;q>=0;q--)if(K[q].v[ch]!==undefined)return K[q].v[ch];for(let q=j;q<K.length;q++)if(K[q].v[ch]!==undefined)return K[q].v[ch]};
+  for(const ch of c.channels){const va=val(i,ch),vb=val(Math.min(i+1,K.length-1),ch);out[ch]=va+(vb-va)*e}
+  return out}
+function blendW(c,t){const bi=c.blendIn||.08,bo=c.blendOut||.15,x=Math.max(0,Math.min(1,t/bi)),y=Math.max(0,Math.min(1,(c.dur-t)/bo));return x*x*(3-2*x)*y*y*(3-2*y)}
 function ueRig(model,wrap,k,opt){opt=opt||{};
   const ALIAS={pelvis:'spine',spine_01:'spine001',spine_02:'spine002',spine_03:'spine003',neck_01:'spine004',Head:'spine006'};
   for(const [a,b] of [['clavicle','shoulder'],['upperarm','upper_arm'],['lowerarm','forearm'],['hand','hand'],['thigh','thigh'],['calf','shin'],['foot','foot'],['ball','toe']])
@@ -36,16 +42,8 @@ function ueRig(model,wrap,k,opt){opt=opt||{};
   const cq=new THREE.Quaternion(),cw2=new THREE.Quaternion();
   function charQ(b){b.updateWorldMatrix(true,false);b.getWorldQuaternion(cq);wrap.getWorldQuaternion(cw2);return cq.premultiply(cw2.invert()).clone()}
   function attachProps(){
-    const steel=new THREE.MeshStandardNodeMaterial({color:0xb9bec4,metalness:.9,roughness:.3}),
-          dark=new THREE.MeshStandardNodeMaterial({color:0x2a2220,metalness:.2,roughness:.7}),
-          brass=new THREE.MeshStandardNodeMaterial({color:0x9a7b3a,metalness:.8,roughness:.4}),
-          wood=new THREE.MeshStandardNodeMaterial({color:0x4a3322,metalness:0,roughness:.8});
-    const sword=new THREE.Group();   /* the weapon itself is chosen in applyGear() (gear menu) */
-    const shield=new THREE.Group();
-    const face=new THREE.Mesh(new THREE.CylinderGeometry(.3,.3,.035,28),wood);face.rotation.x=Math.PI/2;
-    const rim=new THREE.Mesh(new THREE.TorusGeometry(.3,.02,8,28),steel);
-    const boss=new THREE.Mesh(new THREE.SphereGeometry(.07,12,8),steel);boss.position.z=.03;boss.scale.z=.6;
-    shield.add(face,rim,boss);shield.traverse(o=>{if(o.isMesh)o.castShadow=true});
+    const sword=new THREE.Group();   /* the weapon is chosen in applyGear() */
+    const shield=new THREE.Group();loadAsset('assets/shield.glb').then(o=>{if(o)shield.add(o.clone(true))});   /* tools/make-shield.mjs */
     const inv=1/k;
     /* sword */
     {const hq=charQ(hdR),bladeL=new THREE.Vector3(0,.35,1).normalize().applyQuaternion(hq.clone().invert());
@@ -69,30 +67,30 @@ function ueRig(model,wrap,k,opt){opt=opt||{};
     const cw=motion.cw,lw=motion.lw,aw=motion.aw,fall=c01(-motion.vy/6);
     let tw=cw+.9*lw+aw;const cT=(cw+.9*lw)/Math.max(1,tw),aT=aw/Math.max(1,tw),lk=1-cT-aT;
     const mx=(l,cr,ar)=>l*lk+cr*cT+ar*aT;
+    /* ---- action layer (clips from assets/anim/hero-combat.json): drives the upper body on top of the locomotion ---- */
+    const stt=(typeof stats!=='undefined')?stats:null,CL=(typeof ANIM!=='undefined')?ANIM.clips:{};
+    gW+=(((stt&&stt.guard&&!stt.dead)?1:0)-gW)*Math.min(1,dt*10);
+    let act=null,aw2=0;
+    if(stt&&stt.atkT>0&&stt.atkDur&&CL[stt.clip]){const c=CL[stt.clip],u=c01(1-stt.atkT/stt.atkDur)*c.dur;act=sampleClip(c,u);aw2=blendW(c,u)}
+    else if(stt&&stt.flaskT>0&&CL.flask){const c=CL.flask,u=c01(1-stt.flaskT/.9)*c.dur;act=sampleClip(c,u);aw2=blendW(c,u)}
+    else if(gW>.01&&CL.guard){act=sampleClip(CL.guard,0);aw2=gW}
+    const dg=(stt&&stt.dodgeT>0)?c01(1-stt.dodgeT/stt.DODGE_TIME):-1;
+    const mixc=(n,base)=>act&&act[n]!==undefined?lerp(base,act[n],aw2):base;
     /* torso */
     const tilt=lerp(.015+br*.006,.03+.17*g,w),ty=.1+.1*g;
     const pYaw=-s*ty*w,pRoll=lerp(shf*.03,c*.045,w);
-    pose(pelvis,[[Y,pYaw],[Z,pRoll],[X,mx(tilt*.2,.18,.02)]]);
-    shift(pelvis,up.set(mx(lerp(shf*.024,s*.022,w),0,0),mx(lerp(br*.003-.004,-(.014+.05*g)*s*s,w),-.17,.02),0));
-    pose(s1,[[Y,s*ty*.4*w],[Z,-pRoll*.5],[X,mx(tilt*.25,.12,-.02)]]);
-    pose(s2,[[Y,s*ty*.55*w],[X,mx(tilt*.3,.14,-.05)]]);
-    pose(s3,[[Y,s*ty*.5*w+look*.18],[X,mx(tilt*.3+br*.014*iw,.1,-.07)]]);
-    pose(neck,[[Y,look*.3],[X,mx(-tilt*.25,-.08,.0)]]);
-    pose(head,[[Y,-.45*ty*s*w+look*.55+Math.sin(t*.5)*.07*iw],[X,mx(-tilt*.55+Math.sin(t*.7)*.02*iw,-.12,-.08)]]);
-    /* combat layers: weights are smoothed so keys (guard) and timers (attack, flask) blend in and out */
-    const stt=(typeof stats!=='undefined')?stats:null;
-    gW+=(((stt&&stt.guard&&!stt.dead)?1:0)-gW)*Math.min(1,dt*10);
-    const atkOn=stt&&stt.atkT>0&&stt.atkDur,ap=atkOn?c01(1-stt.atkT/stt.atkDur):-1,hv=atkOn&&stt.atkHeavy?1:0;
-    const wnd=atkOn?sst(c01(ap/(.3+.06*hv))):0,hit=atkOn?sst(c01((ap-(.3+.06*hv))/.18)):0,rec=atkOn?sst(c01((ap-.56)/.44)):0;
-    const kf=(r,W,S)=>lerp(lerp(lerp(r,W,wnd),S,hit),r,rec);
-    const atkW=atkOn?(1-rec):0,gw=gW*(1-atkW);
-    const fp=(stt&&stt.flaskT>0)?Math.sin(Math.PI*c01(1-stt.flaskT/.9)):0;
-    const dg=(stt&&stt.dodgeT>0)?c01(1-stt.dodgeT/stt.DODGE_TIME):-1;
-    /* legs */
+    const TW=mixc('tw',0),LN=mixc('ln',0),SD=mixc('sd',0),CR=mixc('cr',0)*lerp(1,.45,w)+(dg>=0?.9:0),LG=mixc('lg',0)*iw,HD=mixc('hd',0);
+    pose(pelvis,[[Y,pYaw+TW*.3],[Z,pRoll+SD*.2],[X,mx(tilt*.2,.18,.02)+LN*.25]]);
+    shift(pelvis,up.set(mx(lerp(shf*.024,s*.022,w),0,0),mx(lerp(br*.003-.004,-(.014+.05*g)*s*s,w),-.17,.02)-CR*.1,LG));
+    pose(s1,[[Y,s*ty*.4*w+TW*.2],[Z,-pRoll*.5+SD*.25],[X,mx(tilt*.25,.12,-.02)+LN*.25]]);
+    pose(s2,[[Y,s*ty*.55*w+TW*.25],[Z,SD*.25],[X,mx(tilt*.3,.14,-.05)+LN*.25]]);
+    pose(s3,[[Y,s*ty*.5*w+look*.18+TW*.25],[Z,SD*.25],[X,mx(tilt*.3+br*.014*iw,.1,-.07)+LN*.25]]);
+    pose(neck,[[Y,look*.3-TW*.1],[X,mx(-tilt*.25,-.08,.0)]]);
+    pose(head,[[Y,-.45*ty*s*w+look*.55+Math.sin(t*.5)*.07*iw-TW*.15],[X,mx(-tilt*.55+Math.sin(t*.7)*.02*iw,-.12,-.08)+HD]]);
+    /* legs: gait, plus the crouch channel of the action layer */
     const unL=Math.max(0,shf)*iw,unR=Math.max(0,-shf)*iw,Bk=lerp(.5,1.4,g);
-    const lg=gw*.3+atkW*(.12+.1*hv)+(dg>=0?.9:0);
-    const tL=mx(lerp(-.03-unL*.05,-s*Ah-.06*g,w),-.8,-1.0+.55*fall)-lg,tR=mx(lerp(-.03-unR*.05,s*Ah-.06*g,w),-.8,-.4+.15*fall)-lg*(dg>=0?1:.4)-atkW*(.1+.12*hv);
-    const cL=mx(lerp(.05+unL*.14,.08+Bk*Math.max(0,c),w),1.45,1.4-.5*fall)+lg*1.6,cR=mx(lerp(.05+unR*.14,.08+Bk*Math.max(0,-c),w),1.45,.8-.3*fall)+lg*1.6*(dg>=0?1:.5)+atkW*(.2+.2*hv);
+    const tL=mx(lerp(-.03-unL*.05,-s*Ah-.06*g,w),-.8,-1.0+.55*fall)-CR*.55,tR=mx(lerp(-.03-unR*.05,s*Ah-.06*g,w),-.8,-.4+.15*fall)-CR*(dg>=0?.55:.3);
+    const cL=mx(lerp(.05+unL*.14,.08+Bk*Math.max(0,c),w),1.45,1.4-.5*fall)+CR*.95,cR=mx(lerp(.05+unR*.14,.08+Bk*Math.max(0,-c),w),1.45,.8-.3*fall)+CR*(dg>=0?.95:.6);
     pose(thL,[[X,tL]]);pose(thR,[[X,tR]]);pose(caL,[[X,cL]]);pose(caR,[[X,cR]]);
     pose(ftL,[[X,-(tL+cL)*.8+(1-aT)*.1*g*Math.max(0,-c)]]);pose(ftR,[[X,-(tR+cR)*.8+(1-aT)*.1*g*Math.max(0,c)]]);
     /* arms */
@@ -100,24 +98,9 @@ function ueRig(model,wrap,k,opt){opt=opt||{};
     const eL=mx(lerp(.18+br*.01,.22+.45*g+.35*g*Math.max(0,-s),w),.3,.7),eR=mx(lerp(.18-br*.01,.22+.45*g+.35*g*Math.max(0,s),w),.3,.7);
     pose(cvL,[[Y,sL*s*.05*g*w],[Z,sL*(br*.012*iw+(fe?Math.sin(fu*Math.PI*6)*fe*.07:0))]]);
     pose(cvR,[[Y,-sR*s*.05*g*w],[Z,sR*(br*.012*iw+(fe?Math.sin(fu*Math.PI*6)*fe*.07:0))]]);
-    /* guard: shield arm up in front of the chest, sword arm low and forward; attack: wind-up, strike, recover; flask: left hand to the mouth */
-    const gl=gw,gr=gw,fl=fp;
-    const ZL=lerp(lerp(aZ,1.0,gl),.7,fl),XL=lerp(lerp(aXL,-1.0+(atkOn?.3:0),gl),-1.15,fl),EL=lerp(lerp(eL,1.9,gl),2.35,fl);
-    const ZR=atkOn?kf(lerp(aZ,1.0,gr),.45,.22):lerp(aZ,1.0,gr),XR=atkOn?kf(lerp(aXR,-.7,gr),-2.5-.5*hv,-.5+.2*hv):lerp(aXR,-.7,gr);
-    const ER=atkOn?kf(lerp(eR,1.1,gr),1.5,.12):lerp(eR,1.1,gr);
-    pose(uaL,[[Z,-sL*(ZL+.02*br*iw)],[X,XL]]);pose(uaR,[[Z,-sR*(ZR+.02*br*iw)],[X,XR]]);
-    pose(laL,[[X,-EL]]);pose(laR,[[X,-ER]]);
-    pose(hdL,[[X,-.14-.18*g]]);pose(hdR,[[X,-.14-.18*g+(atkOn?kf(0,.35,-.3):0)]]);
-    if(atkOn){   /* torso: twist back, then whip through; lean and lunge into the strike */
-      const tw1=kf(0,-.55,.6)*(1+.3*hv),lean=kf(0,-.12,.22+.2*hv);
-      pose(pelvis,[[Y,pYaw+tw1*.35],[Z,pRoll],[X,mx(tilt*.2,.18,.02)+lean*.3]]);
-      pose(s1,[[Y,s*ty*.4*w+tw1*.3],[Z,-pRoll*.5],[X,mx(tilt*.25,.12,-.02)+lean*.3]]);
-      pose(s2,[[Y,s*ty*.55*w+tw1*.35],[X,mx(tilt*.3,.14,-.05)+lean*.3]]);
-      pose(s3,[[Y,s*ty*.5*w+tw1*.3],[X,mx(tilt*.3+br*.014*iw,.1,-.07)+lean*.3]]);
-      shift(pelvis,up.set(0,-.05*atkW-.03*hv*atkW,kf(0,-.04,.16+.12*hv)));
-    }
-    if(fp>0)pose(head,[[Y,0],[X,-.35*fp]]);
-    if(gw>0&&!atkOn)shift(pelvis,up.set(0,-.07*gw,.03*gw));
+    pose(uaL,[[Z,-sL*(mixc('zL',aZ)+.02*br*iw)],[X,mixc('xL',aXL)]]);pose(uaR,[[Z,-sR*(mixc('zR',aZ)+.02*br*iw)],[X,mixc('xR',aXR)]]);
+    pose(laL,[[X,-mixc('eL',eL)]]);pose(laR,[[X,-mixc('eR',eR)]]);
+    pose(hdL,[[X,-.14-.18*g]]);pose(hdR,[[X,-.14-.18*g+mixc('hR',0)]]);
     if(dg>=0){   /* dodge roll: curl up, the whole body pitches in adoptGLTF's roll group */
       const cu=Math.sin(Math.PI*dg);
       pose(s1,[[X,.5*cu]]);pose(s2,[[X,.4*cu]]);pose(s3,[[X,.3*cu]]);pose(head,[[X,.4*cu]]);
