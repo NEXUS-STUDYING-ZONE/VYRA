@@ -5,6 +5,7 @@ import { openMenu } from './menu.js';
 import { toast } from './dialogs.js';
 import { SFX_PRESETS, defaultSfx, defaultLayer, WAVES, NOISES, FILTERS, renderSfx } from '../fx/sfx.js';
 import { EFFECT_TYPES, defaultEffectOf } from '../fx/dsp.js';
+import { spectrogram } from '../fx/analysis.js';
 import { fileToAudioAsset } from '../fx/audioimport.js';
 import { audioCtx } from '../fx/runtime.js';
 import { playSfx, sfxWav } from '../fx/runtime.js';
@@ -27,6 +28,7 @@ export class SfxPanel {
     this.timeEl = h('span', { class: 'dim mono' });
     const bar = h('div', { class: 'sfx-bar' },
       h('button', { class: 'btn sm primary', type: 'button', disabled: !f, onclick: () => this.play() }, icon('chevron', 14), ' Play'), btn('Stop', () => this.stop()),
+      h('button', { class: 'btn sm', type: 'button', disabled: !f, 'aria-pressed': String(this.view === 'spec'), title: 'Switch between waveform and spectrogram (frequency over time)', onclick: () => { this.view = this.view === 'spec' ? 'wave' : 'spec'; this.render(); } }, this.view === 'spec' ? 'Waveform' : 'Spectrogram'),
       h('button', { class: 'btn sm', type: 'button', disabled: !f, onclick: () => this.exportWav() }, icon('export', 14), ' Export WAV'), h('span', { class: 'grow' }), this.timeEl);
     m.append(bar, f ? this.canvas : h('div', { class: 'note big', text: 'No sound yet. Press + in the Sounds panel and pick a preset (Sword Hit, Fireball Cast, Heal Chime…).' }));
     if (f) { new ResizeObserver(() => this.drawWave()).observe(this.canvas); requestAnimationFrame(() => this.drawWave()); }
@@ -36,12 +38,22 @@ export class SfxPanel {
     const r = c.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1), W = Math.max(50, r.width), H = Math.max(50, r.height);
     if (c.width !== Math.round(W * dpr) || c.height !== Math.round(H * dpr)) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); }
     const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = '#101216'; g.fillRect(0, 0, W, H);
-    const sr = 11025, pcm = renderSfx(f, sr, this.lib.audioMap()), n = pcm.length, mid = H / 2;
+    const sr = this.view === 'spec' ? 22050 : 11025, pcm = renderSfx(f, sr, this.lib.audioMap()), n = pcm.length, mid = H / 2;
+    if (this.view === 'spec') { this.drawSpec(g, pcm, sr, W, H, f, head); return; }
     g.strokeStyle = '#2a2f37'; g.beginPath(); g.moveTo(0, mid); g.lineTo(W, mid); g.stroke();
     for (let t = 0; t <= f.duration + 1e-6; t += f.duration > 4 ? 1 : f.duration > 1 ? 0.25 : 0.05) { const x = t / f.duration * W; g.strokeStyle = '#1d2128'; g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); }
     g.fillStyle = '#4cc9a6';
     for (let x = 0; x < W; x++) { const a = Math.floor(x / W * n), b = Math.max(a + 1, Math.floor((x + 1) / W * n)); let lo = 0, hi = 0; for (let i = a; i < b && i < n; i++) { if (pcm[i] < lo) lo = pcm[i]; if (pcm[i] > hi) hi = pcm[i]; } g.fillRect(x, mid - hi * mid * 0.95, 1, Math.max(1, (hi - lo) * mid * 0.95)); }
     g.fillStyle = '#ffffff99'; g.font = '11px system-ui'; g.fillText(`${f.duration.toFixed(2)} s`, W - 52, 14);
+    if (head >= 0) { g.fillStyle = '#ffa83c'; g.fillRect(head / f.duration * W, 0, 2, H); }
+  }
+  drawSpec(g, pcm, sr, W, H, f, head) {
+    const S = spectrogram(pcm, { size: 512, hop: 256 }), img = g.createImageData(Math.max(1, Math.floor(W)), Math.max(1, Math.floor(H))), iw = img.width, ih = img.height, ny = sr / 2, fmax = Math.min(ny, 10000), kmax = Math.floor(S.bins * fmax / ny);
+    const ramp = v => { const t = Math.min(1, Math.max(0, (v + 80) / 80)); return [Math.round(255 * Math.min(1, t * 2.2)), Math.round(255 * Math.max(0, Math.min(1, (t - 0.35) * 2.2))), Math.round(255 * Math.max(0, Math.min(1, (t - 0.75) * 4)) + 40 * (1 - t))]; };
+    for (let y = 0; y < ih; y++) { const k = Math.min(kmax - 1, Math.floor((1 - y / ih) * kmax)); for (let x = 0; x < iw; x++) { const fr = Math.min(S.frames - 1, Math.floor(x / iw * S.frames)), c = ramp(S.data[fr * S.bins + k]), o = (y * iw + x) * 4; img.data[o] = c[0]; img.data[o + 1] = c[1]; img.data[o + 2] = c[2]; img.data[o + 3] = 255; } }
+    g.putImageData(img, 0, 0); g.fillStyle = '#ffffffb0'; g.font = '11px system-ui';
+    [1000, 2000, 4000, 8000].filter(hz => hz < fmax).forEach(hz => { const y = (1 - hz / fmax) * H; g.fillStyle = '#ffffff22'; g.fillRect(0, y, W, 1); g.fillStyle = '#ffffffb0'; g.fillText(hz / 1000 + ' kHz', 4, y - 2); });
+    g.fillText(`${f.duration.toFixed(2)} s · 0–${(fmax / 1000).toFixed(0)} kHz`, W - 120, 14);
     if (head >= 0) { g.fillStyle = '#ffa83c'; g.fillRect(head / f.duration * W, 0, 2, H); }
   }
   play() {
@@ -102,6 +114,8 @@ export class SfxPanel {
         ...(L.type === 'sample' ? [N('semis', 'Pitch', { min: -24, max: 24, step: 0.5, unit: 'st' }), check('Loop', () => this.snd.layers[i].loop, v => this.editL(i, 'Sample loop', x => { x.loop = v; }))] : []),
         ...(L.type === 'osc' ? [range2('Pitch Hz', () => this.snd.layers[i].freq, v => this.editL(i, 'Pitch sweep', x => { x.freq = v; }), { min: 20, max: 12000, step: 5 }), N('curve', 'Sweep', { min: 0.1, max: 6, step: 0.05 }), N('rate', 'Vib Hz', { min: 0, max: 30, step: 0.5 }, 'vibrato'), N('depth', 'Vib', { min: 0, max: 0.3, step: 0.005 }, 'vibrato')] : []),
         N('gain', 'Gain', { min: 0, max: 1.5, step: 0.01 }), N('start', 'Start', { min: 0, max: 30, step: 0.01, unit: 's' }), N('length', 'Length', { min: 0.01, max: 30, step: 0.01, unit: 's' }), N('drive', 'Drive', { min: 0, max: 10, step: 0.1 }),
+        h('div', { class: 'grp-l', text: 'LFO' }), select('Target', () => this.snd.layers[i].lfo?.target || 'off', v => this.editL(i, 'LFO target', x => { x.lfo = { ...(x.lfo || { shape: 'sine', rate: 5, depth: 1 }), target: v }; }, true), ['off', 'pitch', 'gain', 'filter']),
+        ...(L.lfo && L.lfo.target !== 'off' ? [select('Shape', () => this.snd.layers[i].lfo.shape, v => this.editL(i, 'LFO shape', x => { x.lfo.shape = v; }), ['sine', 'triangle', 'square', 'saw', 'random']), N('rate', 'LFO Hz', { min: 0.05, max: 40, step: 0.05 }, 'lfo'), N('depth', L.lfo.target === 'pitch' ? 'Depth st' : L.lfo.target === 'filter' ? 'Depth oct' : 'Depth', { min: 0, max: L.lfo.target === 'gain' ? 1 : 24, step: 0.05 }, 'lfo')] : []),
         h('div', { class: 'grp-l', text: 'Envelope' }), N('a', 'Attack', { min: 0, max: 5, step: 0.005, unit: 's' }, 'env'), N('d', 'Decay', { min: 0, max: 5, step: 0.005, unit: 's' }, 'env'), N('s', 'Sustain', { min: 0, max: 1, step: 0.01 }, 'env'), N('r', 'Release', { min: 0, max: 5, step: 0.005, unit: 's' }, 'env'),
         h('div', { class: 'grp-l', text: 'Filter' }),
         select('Type', () => this.snd.layers[i].filter?.type || 'off', v => this.editL(i, 'Filter type', x => { x.filter = v === 'off' ? null : { type: v, freq: x.filter?.freq || [2000, 2000], q: x.filter?.q || 1 }; }, true), ['off', ...FILTERS]),

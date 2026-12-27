@@ -31,6 +31,8 @@ npm test                                                    # fx.test.mjs: 15 te
 - **SFX engine** (`sfx.js` + `dsp.js`): osc (+FM ratio/depth, pulse width), noise, **sample layers** (imported audio, mono ≤22.05 kHz, ≤10 s, stored in project `fx.audio`), per-layer filter/envelope, effects chain (distortion, reverb, compressor, echo, flange, …; reorder/enable in UI), reverb/echo tails, 3D audio (PannerNode: rolloff, min/max distance; listener = Studio camera).
 - Effect parameter names are standard DSP names; they are **not** claimed to match Roblox SoundEffect property names (the Roblox docs fetched did not list them).
 
+- **Engine modules added later:** curl noise (`noise.mode:'curl'`), colour/size by speed, `onCollision` sub-emitter (ground hits), ribbon trails, per-emitter point light; SFX per-layer **LFO** (pitch in semitones / gain 0..1 / filter in octaves; sine, triangle, square, saw, random); `analysis.js` (FFT, magnitude, spectrogram) behind the SFX Spectrogram view.
+
 ## Verified (Chromium headless, WebGL2 fallback, swiftshader)
 VFX: presets render, edit + undo/redo, curve points, serialize. SFX: waveform, effects chain UI (3 cards on Explosion), add Flange, switch layer to Sample, import WAV (asset stored, layer linked), export WAV (RIFF, 340 KB). Skill: preset plays, VFX spawned, event fired, clip drag. Script console and JSON export/import. `npm test`: 61/61.
 

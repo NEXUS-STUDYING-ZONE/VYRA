@@ -43,7 +43,7 @@ test('gravity pulls down, world space spawns at origin', () => {
   assert.ok(s.pos[1] < y0);
 });
 
-import { SFX_PRESETS, renderSfx, encodeWav, validateSfx, defaultSfx } from '../src/studio/fx/sfx.js';
+import { SFX_PRESETS, renderSfx, encodeWav, validateSfx, defaultSfx, defaultLayer } from '../src/studio/fx/sfx.js';
 test('every SFX preset validates, renders finite non-silent audio under 0 dBFS', () => {
   for (const [k, f] of Object.entries(SFX_PRESETS)) {
     const d = f(); assert.deepEqual(validateSfx(d), [], k);
@@ -211,4 +211,43 @@ test('ribbon trails: history follows the particle, survives swap-remove, old doc
   sim.kill(0); assert.equal(sim.count, 2); assert.equal(sim.hn[0], 5);
   const old = normalizeEffect(defaultEffect({ emitters: [{ name: 'Old' }] })); delete old.emitters[0].trail;
   assert.equal(normalizeEffect(old).emitters[0].trail.enabled, false);
+});
+
+test('sim modules: curl noise is deterministic + swirls, colour/size by speed, onCollision sub-emitter', () => {
+  const mk = noise => normalizeEffect(defaultEffect({ emitters: [{ name: 'A', rate: 0, bursts: [{ t: 0, count: 20 }], life: [3, 3], speed: [0.1, 0.2], shape: { type: 'sphere', radius: 0.3 }, noise }] }));
+  const run = fx => { const s = new ParticleSim(fx.emitters[0]); for (let i = 0; i < 60; i++) s.step(1 / 60, (i + 1) / 60); return Array.from(s.pos.slice(0, 60)); };
+  const a = run(mk({ strength: 6, frequency: 1, mode: 'curl' })), b = run(mk({ strength: 6, frequency: 1, mode: 'curl' })), c = run(mk({ strength: 0, frequency: 1, mode: 'curl' }));
+  assert.deepEqual(a, b); assert.ok(a.some((v, i) => Math.abs(v - c[i]) > 0.01), 'curl moved particles');
+  assert.ok(a.every(Number.isFinite));
+  // colour/size by speed
+  const fx = normalizeEffect(defaultEffect({ emitters: [{ name: 'S', rate: 0, bursts: [{ t: 0, count: 1 }], life: [2, 2], speed: [4, 4], size: [1, 1], sizeCurve: [[0, 1], [1, 1]], colorBySpeed: { enabled: true, max: 4, gradient: [{ t: 0, c: [0, 0, 1], a: 1 }, { t: 1, c: [1, 0, 0], a: 1 }] }, sizeBySpeed: { enabled: true, max: 4, scale: [0.5, 2] } }] }));
+  const sp = new ParticleSim(fx.emitters[0]); sp.step(0.01, 0.01); const o = { c: [0, 0, 0, 1] }; sp.evalParticle(0, o);
+  assert.ok(o.size > 1.8 && o.r > 0.01 && o.b < o.r * 0.01, `size ${o.size} rgb ${o.r},${o.g},${o.b}`);
+  // collision -> sub-emitter
+  const ef = normalizeEffect(defaultEffect({ loop: false, duration: 3, emitters: [
+    { name: 'Rock', rate: 0, bursts: [{ t: 0, count: 5 }], life: [3, 3], speed: [0, 0], shape: { type: 'point' }, acceleration: [0, -20, 0], ground: { enabled: true, y: -2, bounce: 0, friction: 0, kill: false }, onCollision: { spawn: 'Dust', count: 4 } },
+    { name: 'Dust', rate: 0, life: [1, 1], speed: [0, 0], shape: { type: 'point' } }] }));
+  const es = new EffectSim(ef); let mx = 0; for (let i = 0; i < 90; i++) { es.step(1 / 60); mx = Math.max(mx, es.byName.get('Dust').count); }
+  assert.equal(mx, 20, 'dust spawned (5 rocks x 4) ' + mx);
+});
+
+test('sfx layer LFO: pitch LFO changes the spectrum, gain LFO makes tremolo, off = identical to no lfo', () => {
+  const base = { wave: 'sine', freq: [440, 440], gain: 0.5, length: 1, env: { a: 0, d: 0, s: 1, r: 0 } };
+  const mk = lfo => defaultSfx({ duration: 1, layers: [defaultLayer({ ...base, ...(lfo ? { lfo } : {}) })] });
+  const R = d => renderSfx(d, 22050);
+  const off = R(mk(null)), off2 = R(mk({ target: 'off', shape: 'sine', rate: 5, depth: 1 }));
+  assert.deepEqual(Array.from(off.slice(0, 500)), Array.from(off2.slice(0, 500)));
+  const gain = R(mk({ target: 'gain', shape: 'sine', rate: 4, depth: 1 }));
+  const rms = (b, a, z) => { let s = 0; for (let i = a; i < z; i++) s += b[i] * b[i]; return Math.sqrt(s / (z - a)); };
+  const seg = Array.from({ length: 8 }, (_, k) => rms(gain, k * 2756, (k + 1) * 2756)); assert.ok(Math.max(...seg) > 3 * Math.min(...seg), 'tremolo ' + seg.map(x => x.toFixed(2)));
+  const pit = R(mk({ target: 'pitch', shape: 'sine', rate: 3, depth: 12 })); assert.ok(Array.from(pit.slice(0, 4000)).some((v, i) => Math.abs(v - off[i]) > 0.1));
+});
+
+import { magnitude, spectrogram } from '../src/studio/fx/analysis.js';
+test('analysis: FFT finds the tone bin; spectrogram sees a pitch sweep rise', () => {
+  const sr = 8192, n = 8192, tone = new Float32Array(n).map((_, i) => 0.5 * Math.sin(2 * Math.PI * 1000 * i / sr));
+  const m = magnitude(tone, 0, 1024), pk = m.indexOf(Math.max(...m)); assert.ok(Math.abs(pk * sr / 1024 - 1000) <= 8, 'peak bin ' + pk * sr / 1024); assert.ok(Math.abs(Math.max(...m) - 0.5) < 0.06);
+  let ph = 0; const sw = new Float32Array(n).map((_, i) => { ph += (500 + 2500 * i / n) / sr; return Math.sin(2 * Math.PI * ph); });
+  const sp = spectrogram(sw, { size: 512, hop: 256 }), top = f => { let b = 0, v = -1e9; for (let k = 0; k < sp.bins; k++) if (sp.data[f * sp.bins + k] > v) { v = sp.data[f * sp.bins + k]; b = k; } return b; };
+  assert.ok(top(sp.frames - 2) > top(1) + 20, `sweep ${top(1)} -> ${top(sp.frames - 2)}`);
 });

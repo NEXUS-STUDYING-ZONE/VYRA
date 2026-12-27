@@ -11,7 +11,7 @@ export const WAVES = ['sine', 'square', 'saw', 'triangle'];
 export const NOISES = ['white', 'pink', 'brown'];
 export const FILTERS = ['lowpass', 'highpass', 'bandpass'];
 
-export const defaultLayer = (o = {}) => ({ fm: { ratio: 0, index: 0 }, pw: 0.5, sample: '', semis: 0, loop: false, type: 'osc', wave: 'sine', noise: 'white', freq: [440, 440], curve: 1, gain: 0.5, start: 0, length: 0.4,
+export const defaultLayer = (o = {}) => ({ fm: { ratio: 0, index: 0 }, pw: 0.5, sample: '', semis: 0, lfo: { target: 'off', shape: 'sine', rate: 5, depth: 1 }, loop: false, type: 'osc', wave: 'sine', noise: 'white', freq: [440, 440], curve: 1, gain: 0.5, start: 0, length: 0.4,
   env: { a: 0.005, d: 0.1, s: 0.5, r: 0.1 }, filter: null, drive: 0, vibrato: { rate: 0, depth: 0 }, seed: 1, ...o });
 export const defaultSfx = (o = {}) => ({ format: SFX_FORMAT, version: 1, name: 'New Sound', duration: 0.6, volume: 0.8, layers: [defaultLayer()], echo: { time: 0, feedback: 0, mix: 0 }, effects: [], tail: null, spatial: { minDist: 2, maxDist: 40, rolloff: 'inverse' }, ...o });
 
@@ -92,10 +92,13 @@ export function renderSfx(doc, sr = 44100, assets = null) {
     const r = rng(L.seed || 1), i0 = Math.round(L.start * sr), len = Math.min(dryN - i0, Math.round(L.length * sr));
     if (len <= 0) continue;
     const bq = L.filter ? new Biquad(L.filter.type, L.filter.q, sr) : null;
+    const lfoR = Array.from({ length: 64 }, () => r() * 2 - 1);
     let ph = 0, phm = 0, b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0, br = 0;
     for (let i = 0; i < len; i++) {
       const t = i / sr, k = i / len;
-      let s;
+      let s, lv = 0;
+      const LF = L.lfo, lfOn = LF && LF.target !== 'off';
+      if (lfOn) { const q = t * LF.rate, fr = q - Math.floor(q); lv = LF.shape === 'triangle' ? 1 - 4 * Math.abs(fr - 0.5) : LF.shape === 'square' ? (fr < 0.5 ? 1 : -1) : LF.shape === 'saw' ? 2 * fr - 1 : LF.shape === 'random' ? (lfoR[Math.floor(q) & 63] ?? 0) : Math.sin(2 * Math.PI * q); }
       if (L.type === 'sample') {
         const a = assets?.[L.sample]; if (!a) { s = 0; } else { const rate = Math.pow(2, (L.semis || 0) / 12) * (a.rate || sr) / sr, pos = i * rate, k = Math.floor(pos), f = pos - k, N = a.pcm.length, kk = L.loop ? k % N : k;
           s = kk < N ? a.pcm[kk] * (1 - f) + a.pcm[L.loop ? (kk + 1) % N : Math.min(N - 1, kk + 1)] * f : 0; }
@@ -104,14 +107,14 @@ export function renderSfx(doc, sr = 44100, assets = null) {
         if (L.noise === 'pink') { b0 = 0.99886 * b0 + w * 0.0555179; b1 = 0.99332 * b1 + w * 0.0750759; b2 = 0.969 * b2 + w * 0.153852; b3 = 0.8665 * b3 + w * 0.3104856; b4 = 0.55 * b4 + w * 0.5329522; b5 = -0.7616 * b5 - w * 0.016898; s = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + w * 0.5362) * 0.11; b6 = w * 0.115926; }
         else if (L.noise === 'brown') { br = (br + 0.02 * w) / 1.02; s = br * 3.5; } else s = w;
       } else {
-        const f = L.freq[0] * Math.pow(L.freq[1] / L.freq[0], Math.pow(k, 1 / Math.max(0.05, L.curve)) ) * (1 + (L.vibrato.depth ? Math.sin(2 * Math.PI * L.vibrato.rate * t) * L.vibrato.depth : 0));
+        const f = L.freq[0] * Math.pow(L.freq[1] / L.freq[0], Math.pow(k, 1 / Math.max(0.05, L.curve)) ) * (1 + (L.vibrato.depth ? Math.sin(2 * Math.PI * L.vibrato.rate * t) * L.vibrato.depth : 0)) * (lfOn && LF.target === 'pitch' ? Math.pow(2, lv * LF.depth / 12) : 1);
         ph += f / sr; ph -= Math.floor(ph);
         let fmv = 0; if (L.fm?.index > 0 && L.fm.ratio > 0) { phm += f * L.fm.ratio / sr; phm -= Math.floor(phm); fmv = L.fm.index * Math.sin(2 * Math.PI * phm); }
         s = L.wave === 'sine' ? Math.sin(2 * Math.PI * ph + fmv) : L.wave === 'square' ? ((ph + fmv / (2 * Math.PI)) % 1 < (L.pw || 0.5) ? 1 : -1) : L.wave === 'saw' ? 2 * ph - 1 : 1 - 4 * Math.abs(ph - 0.5);
       }
-      if (bq) { if ((i & 31) === 0) bq.set(L.filter.freq[0] * Math.pow(L.filter.freq[1] / L.filter.freq[0], k)); s = bq.proc(s); }
+      if (bq) { if ((i & 31) === 0) bq.set(L.filter.freq[0] * Math.pow(L.filter.freq[1] / L.filter.freq[0], k) * (lfOn && LF.target === 'filter' ? Math.pow(2, lv * LF.depth) : 1)); s = bq.proc(s); }
       if (L.drive) s = Math.tanh(s * (1 + L.drive * 3)) / Math.tanh(1 + L.drive * 3);
-      out[i0 + i] += s * L.gain * adsr(t, L.length, L.env);
+      out[i0 + i] += s * L.gain * adsr(t, L.length, L.env) * (lfOn && LF.target === 'gain' ? 1 - clamp(LF.depth, 0, 1) * (0.5 - 0.5 * lv) : 1);
     }
   }
   const e = doc.echo;

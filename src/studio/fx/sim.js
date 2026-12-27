@@ -22,7 +22,7 @@ export class ParticleSim {
   constructor(em) { this.em = em; this.reset(); }
   reset() {
     const n = this.em.maxParticles;
-    this.cap = n; this.count = 0; this.time = 0; this.acc = 0; this.burstDone = new Set(); this.deaths = []; this.pending = 0;
+    this.cap = n; this.count = 0; this.time = 0; this.acc = 0; this.burstDone = new Set(); this.deaths = []; this.hits = []; this.pending = 0;
     this.rand = rng(this.em.seed || 1); this.basis = basisFromY(this.em.direction || [0, 1, 0], new Float32Array(9));
     this.pos = new Float32Array(n * 3); this.vel = new Float32Array(n * 3);
     this.age = new Float32Array(n); this.life = new Float32Array(n);
@@ -94,7 +94,7 @@ export class ParticleSim {
     }
     while (this.pending > 0) { this.pending--; this.spawn(origin, ownerVel, this._at?.shift()); }   // sub-emitter requests from another emitter
     const sdt = dt * (e.timeScale ?? 1), drag = Math.max(0, 1 - e.drag * sdt), g = e.gravity * sdt, tu = e.turbulence, ac = e.acceleration || [0, 0, 0];
-    const nzs = e.noise?.strength || 0, nzf = e.noise?.frequency || 1, vs = e.vortex?.strength || 0, at = e.attractor, gr = e.ground, hasDeath = !!e.onDeath?.spawn;
+    const nzs = e.noise?.strength || 0, nzf = e.noise?.frequency || 1, vs = e.vortex?.strength || 0, at = e.attractor, gr = e.ground, hasDeath = !!e.onDeath?.spawn, hasHit = !!e.onCollision?.spawn;
     const vax = e.vortex?.axis || [0, 1, 0], vl = Math.hypot(vax[0], vax[1], vax[2]) || 1, vn = [vax[0] / vl, vax[1] / vl, vax[2] / vl];
     for (let i = 0; i < this.count; i++) {
       this.age[i] += sdt; const j = i * 3, k = this.age[i] / this.life[i];
@@ -103,7 +103,12 @@ export class ParticleSim {
         const ph = this.seed[i] * 6.2831 + this.age[i] * 3;
         this.vel[j] += Math.sin(ph * 1.3) * tu * sdt * 4; this.vel[j + 2] += Math.cos(ph * 0.9) * tu * sdt * 4; this.vel[j + 1] += Math.sin(ph * 0.7) * tu * sdt * 2;
       }
-      if (nzs) { const x = this.pos[j] * nzf, y = this.pos[j + 1] * nzf, z = this.pos[j + 2] * nzf, t = this.time * 0.7;
+      if (nzs && e.noise.mode === 'curl') {
+        const x = this.pos[j] * nzf, y = this.pos[j + 1] * nzf, z = this.pos[j + 2] * nzf, t = this.time * 0.5, q = 0.05;
+        const P = (a, b, c) => [nz(b + t, c, a), nz(c, a + t, b), nz(a, b, c + t)];
+        const px = P(x + q, y, z), mx = P(x - q, y, z), py = P(x, y + q, z), my = P(x, y - q, z), pz = P(x, y, z + q), mz = P(x, y, z - q), k = nzs * sdt / (2 * q) * 0.35;
+        this.vel[j] += ((py[2] - my[2]) - (pz[1] - mz[1])) * k; this.vel[j + 1] += ((pz[0] - mz[0]) - (px[2] - mx[2])) * k; this.vel[j + 2] += ((px[1] - mx[1]) - (py[0] - my[0])) * k;
+      } else if (nzs) { const x = this.pos[j] * nzf, y = this.pos[j + 1] * nzf, z = this.pos[j + 2] * nzf, t = this.time * 0.7;
         this.vel[j] += nz(y + t, z, x) * nzs * sdt; this.vel[j + 1] += nz(z, x + t, y) * nzs * sdt; this.vel[j + 2] += nz(x, y, z + t) * nzs * sdt; }
       if (vs) { const rx = this.pos[j], ry = this.pos[j + 1], rz = this.pos[j + 2];        // tangent = axis x r
         this.vel[j] += (vn[1] * rz - vn[2] * ry) * vs * sdt; this.vel[j + 1] += (vn[2] * rx - vn[0] * rz) * vs * sdt; this.vel[j + 2] += (vn[0] * ry - vn[1] * rx) * vs * sdt; }
@@ -115,6 +120,7 @@ export class ParticleSim {
       this.pos[j] += this.vel[j] * sc; this.pos[j + 1] += this.vel[j + 1] * sc; this.pos[j + 2] += this.vel[j + 2] * sc;
       if (gr?.enabled && this.pos[j + 1] < gr.y) {
         if (gr.kill) { if (hasDeath) this.deaths.push(this.pos[j], gr.y, this.pos[j + 2]); this.kill(i); i--; continue; }
+        if (hasHit && this.vel[j + 1] < -0.5) this.hits.push(this.pos[j], gr.y, this.pos[j + 2]);   // once per real landing, not while resting
         this.pos[j + 1] = gr.y; this.vel[j + 1] = Math.abs(this.vel[j + 1]) * gr.bounce; this.vel[j] *= 1 - gr.friction; this.vel[j + 2] *= 1 - gr.friction;
       }
       this.rot[i] += this.spin[i] * sdt;
@@ -134,8 +140,11 @@ export class ParticleSim {
   /** per-particle render values -> out: width/height (size + squash + stretch handled by renderer), premultiplied rgb, alpha, flipbook frame */
   evalParticle(i, out) {
     const e = this.em, k = clamp(this.age[i] / this.life[i]);
-    const s = this.size0[i] * sampleCurve(e.sizeCurve, k), a = sampleCurve(e.alphaCurve, k), sq = e.squash ? sampleCurve(e.squash, k) : 0;
+    const s = this.size0[i] * sampleCurve(e.sizeCurve, k) * (e.sizeBySpeed?.enabled ? (() => { const v = this.vel, q = Math.hypot(v[i * 3], v[i * 3 + 1], v[i * 3 + 2]) / (e.sizeBySpeed.max || 1), sc = e.sizeBySpeed.scale; return sc[0] + (sc[1] - sc[0]) * clamp(q); })() : 1), a = sampleCurve(e.alphaCurve, k), sq = e.squash ? sampleCurve(e.squash, k) : 0;
     sampleGradient(e.gradient, k, out.c);
+    let spd = 0; const cs = e.colorBySpeed, ss = e.sizeBySpeed;
+    if (cs?.enabled || ss?.enabled) spd = Math.hypot(this.vel[i * 3], this.vel[i * 3 + 1], this.vel[i * 3 + 2]);
+    if (cs?.enabled) { const c2 = this._c2 || (this._c2 = [0, 0, 0, 1]); sampleGradient(cs.gradient, clamp(spd / (cs.max || 1)), c2); out.c[0] = c2[0]; out.c[1] = c2[1]; out.c[2] = c2[2]; }
     out.w = sq < 0 ? s * (1 - sq) : s; out.h = sq > 0 ? s * (1 + sq) : s; out.size = s;
     const le = clamp(e.lightEmission ?? (e.blend === 'additive' ? 1 : 0)), al = a * out.c[3];
     const m = al * e.intensity;                                      // premultiplied colour: additive part comes from lightEmission, alpha-blend part from (1-le)
@@ -162,6 +171,11 @@ export class EffectSim {
       if (!s.deaths.length) continue; const tgt = this.byName.get(s.em.onDeath?.spawn), n = s.em.onDeath?.count || 1;
       if (tgt && tgt !== s) { tgt._at = tgt._at || []; for (let i = 0; i < s.deaths.length; i += 3) for (let c = 0; c < n && tgt.pending + 1 <= tgt.cap; c++) { tgt._at.push([s.deaths[i], s.deaths[i + 1], s.deaths[i + 2]]); tgt.pending++; } }
       s.deaths.length = 0;
+    }
+    for (const s of this.sims) {                           // collisions -> sub-emitters, same routing as deaths
+      if (!s.hits.length) continue; const tgt = this.byName.get(s.em.onCollision?.spawn), n = s.em.onCollision?.count || 1;
+      if (tgt && tgt !== s) { tgt._at = tgt._at || []; for (let i = 0; i < s.hits.length; i += 3) for (let c = 0; c < n && tgt.pending + 1 <= tgt.cap; c++) { tgt._at.push([s.hits[i], s.hits[i + 1], s.hits[i + 2]]); tgt.pending++; } }
+      s.hits.length = 0;
     }
     if (this.fx.loop && this.time > this.fx.duration) { this.time -= this.fx.duration; this.sims.forEach(s => { s.burstDone.clear(); s.time = s.em.start; }); }
   }
