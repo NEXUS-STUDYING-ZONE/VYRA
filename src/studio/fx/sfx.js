@@ -134,3 +134,28 @@ export function encodeWav(pcm, sr = 44100) {              // 16-bit mono PCM
   for (let i = 0; i < pcm.length; i++) v.setInt16(44 + i * 2, Math.round(clamp(pcm[i], -1, 1) * 32767), true);
   return new Uint8Array(buf);
 }
+
+/* ---------- Souls-like / action-RPG set ---------- */
+Object.assign(SFX_PRESETS, {
+  'Parry Clang': () => defaultSfx({ name: 'Parry Clang', duration: 0.9, effects: [{ type: 'reverb', enabled: true, size: 0.4, damping: 0.4, predelay: 0.008, mix: 0.3 }, { type: 'compressor', enabled: true, threshold: -14, ratio: 5, attack: 0.001, release: 0.1, makeup: 2 }], layers: [
+    defaultLayer({ type: 'noise', gain: 0.8, length: 0.08, env: { a: 0.0005, d: 0.05, s: 0, r: 0.03 }, filter: { type: 'highpass', freq: [3000, 3000], q: 1 } }),
+    defaultLayer({ wave: 'square', freq: [1650, 1650], fm: { ratio: 2.76, index: 6 }, gain: 0.35, length: 0.8, env: { a: 0.0005, d: 0.6, s: 0, r: 0.2 } }),
+    defaultLayer({ wave: 'sine', freq: [2430, 2430], fm: { ratio: 1.41, index: 3 }, gain: 0.25, length: 0.6, env: { a: 0.0005, d: 0.45, s: 0, r: 0.15 } }) ] }),
+  'Heavy Swing': () => defaultSfx({ name: 'Heavy Swing', duration: 0.6, layers: [
+    defaultLayer({ type: 'noise', noise: 'pink', gain: 0.8, length: 0.5, env: { a: 0.18, d: 0.15, s: 0.2, r: 0.2 }, filter: { type: 'bandpass', freq: [500, 2600], q: 1.4 } }),
+    defaultLayer({ type: 'noise', noise: 'brown', gain: 0.5, start: 0.05, length: 0.45, env: { a: 0.2, d: 0.1, s: 0.2, r: 0.2 }, filter: { type: 'lowpass', freq: [300, 900], q: 0.8 } }) ] }),
+  'Stone Footstep': () => defaultSfx({ name: 'Stone Footstep', duration: 0.35, effects: [{ type: 'reverb', enabled: true, size: 0.5, damping: 0.6, predelay: 0.01, mix: 0.2 }], layers: [
+    defaultLayer({ wave: 'sine', freq: [110, 45], curve: 3, gain: 0.8, length: 0.15, env: { a: 0.001, d: 0.1, s: 0, r: 0.05 } }),
+    defaultLayer({ type: 'noise', gain: 0.45, length: 0.12, env: { a: 0.001, d: 0.07, s: 0, r: 0.04 }, filter: { type: 'bandpass', freq: [2200, 900], q: 0.9 }, seed: 7 }) ] }),
+  'Bonfire Crackle': () => defaultSfx({ name: 'Bonfire Crackle', duration: 3, layers: [
+    defaultLayer({ type: 'noise', noise: 'brown', gain: 0.6, length: 3, env: { a: 0.3, d: 0.2, s: 0.8, r: 0.5 }, filter: { type: 'lowpass', freq: [700, 700], q: 0.7 } }),
+    defaultLayer({ type: 'noise', gain: 0.5, length: 3, env: { a: 0.2, d: 0.2, s: 0.6, r: 0.4 }, filter: { type: 'bandpass', freq: [3800, 3800], q: 3 }, seed: 11 }),
+    defaultLayer({ type: 'noise', gain: 0.35, start: 0.4, length: 2.5, env: { a: 0.01, d: 0.1, s: 0.3, r: 0.2 }, filter: { type: 'highpass', freq: [6500, 6500], q: 2 }, seed: 23 }) ] }),
+  'Fog Gate Hum': () => defaultSfx({ name: 'Fog Gate Hum', duration: 2.5, effects: [{ type: 'reverb', enabled: true, size: 0.8, damping: 0.5, predelay: 0.02, mix: 0.45 }, { type: 'chorus', enabled: true, rate: 0.4, depth: 0.006, mix: 0.5 }], layers: [
+    defaultLayer({ wave: 'saw', freq: [55, 55], gain: 0.35, length: 2.4, env: { a: 0.8, d: 0.3, s: 0.8, r: 0.8 }, filter: { type: 'lowpass', freq: [260, 500], q: 2 }, vibrato: { rate: 0.5, depth: 0.02 } }),
+    defaultLayer({ wave: 'sine', freq: [110.5, 110.5], gain: 0.3, length: 2.4, env: { a: 1, d: 0.3, s: 0.8, r: 0.8 } }) ] }),
+  'Estus Drink': () => defaultSfx({ name: 'Estus Drink', duration: 1.6, effects: [{ type: 'reverb', enabled: true, size: 0.5, damping: 0.3, predelay: 0.01, mix: 0.35 }], layers: [
+    defaultLayer({ type: 'noise', gain: 0.35, length: 0.7, env: { a: 0.05, d: 0.3, s: 0.2, r: 0.2 }, filter: { type: 'bandpass', freq: [700, 1800], q: 2 }, seed: 3 }),
+    defaultLayer({ wave: 'sine', freq: [660, 660], gain: 0.3, start: 0.7, length: 0.9, env: { a: 0.01, d: 0.7, s: 0, r: 0.2 } }),
+    defaultLayer({ wave: 'sine', freq: [990, 990], gain: 0.22, start: 0.78, length: 0.8, env: { a: 0.01, d: 0.6, s: 0, r: 0.2 } }) ] }),
+});

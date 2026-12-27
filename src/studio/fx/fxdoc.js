@@ -81,7 +81,7 @@ export const FX_PRESETS = {
       sizeCurve: [[0, 0.4], [1, 1.6]], alphaCurve: [[0, 0], [0.15, 0.55], [1, 0]], gradient: G([0, '#6b6b72', 1], [1, '#2c2c30', 1]), intensity: 1 }),
   ] }),
   'Torch Flame': () => defaultEffect({ name: 'Torch Flame', duration: 2, emitters: [
-    defaultEmitter({ name: 'Flame', texture: 'flame', light: { enabled: true, color: '#ff9a3a', intensity: 4, range: 7, flicker: 0.35 }, rate: 14, life: [0.5, 0.8], speed: [0.1, 0.25], size: [0.7, 1], shape: { type: 'disc', radius: 0.05, angle: 0, size: [1, 1, 1], style: 'volume', inout: 'outward', partial: 1 }, flipbook: { layout: '4x4', mode: 'loop', fps: [16, 16], startRandom: true, blendFrames: true },
+    defaultEmitter({ name: 'Flame', texture: 'flame', rotation: [0, 0], spin: [0, 0], light: { enabled: true, color: '#ff9a3a', intensity: 4, range: 7, flicker: 0.35 }, rate: 14, life: [0.5, 0.8], speed: [0.1, 0.25], size: [0.7, 1], shape: { type: 'disc', radius: 0.05, angle: 0, size: [1, 1, 1], style: 'volume', inout: 'outward', partial: 1 }, flipbook: { layout: '4x4', mode: 'loop', fps: [16, 16], startRandom: true, blendFrames: true },
       lightEmission: 0.9, intensity: 1.2, alphaCurve: [[0, 0], [0.1, 1], [0.8, 0.8], [1, 0]], sizeCurve: [[0, 0.8], [1, 0.5]], gradient: G([0, '#fff1b8', 1], [0.5, '#ff9a2a', 1], [1, '#d6370a', 1]) }),
     defaultEmitter({ name: 'Sparks', texture: 'spark', rate: 7, life: [0.8, 1.6], speed: [0.4, 1.2], size: [0.03, 0.06], acceleration: [0, 0.8, 0], noise: { strength: 2.5, frequency: 1.2 }, shape: { type: 'disc', radius: 0.12, angle: 0, size: [1, 1, 1], style: 'volume', inout: 'outward', partial: 1 }, gradient: G([0, '#ffe08a', 1], [1, '#ff4a0a', 1]), intensity: 2.2 }),
     defaultEmitter({ name: 'Smoke', texture: 'puff', rate: 3, life: [1.8, 2.6], speed: [0.2, 0.4], size: [0.5, 0.8], lightEmission: 0, flipbook: { layout: '4x4', mode: 'oneshot', fps: [10, 10], startRandom: false, blendFrames: true }, acceleration: [0, 0.5, 0], start: 0,
@@ -143,3 +143,29 @@ export function normalizeEffect(fx) {
   return out;
 }
 export const cloneEffect = fx => JSON.parse(JSON.stringify(fx));
+
+/* ---------- Souls-like / action-RPG set ---------- */
+Object.assign(FX_PRESETS, {
+  'Bonfire': () => defaultEffect({ name: 'Bonfire', duration: 2, emitters: [
+    defaultEmitter({ name: 'Flame', texture: 'flame', rate: 12, rotation: [0, 0], spin: [0, 0], flipbook: { layout: '4x4', mode: 'loop', fps: [16, 16], startRandom: true, blendFrames: true },  life: [0.7, 1.1], speed: [0.2, 0.5], size: [0.45, 0.75], shape: { type: 'disc', radius: 0.25, angle: 0, size: [1, 1, 1], style: 'volume', inout: 'outward', partial: 1 }, acceleration: [0, 0.6, 0], lightEmission: 0.85, intensity: 0.55, alphaCurve: [[0, 0], [0.15, 0.8], [0.8, 0.5], [1, 0]], sizeCurve: [[0, 0.9], [1, 0.3]], gradient: G([0, '#ffd27a', 1], [0.5, '#ff7a1a', 1], [1, '#c92a08', 1]), light: { enabled: true, color: '#ff8a3a', intensity: 5, range: 10, flicker: 0.4 } }),
+    defaultEmitter({ name: 'Embers', texture: 'spark', rate: 9, life: [1.5, 3], speed: [0.4, 1.2], size: [0.02, 0.05], acceleration: [0, 0.9, 0], noise: { strength: 3, frequency: 1 }, shape: { type: 'disc', radius: 0.3, angle: 0, size: [1, 1, 1], style: 'volume', inout: 'outward', partial: 1 }, gradient: G([0, '#ffe08a', 1], [1, '#ff4a00', 1]), intensity: 2.5 }),
+    defaultEmitter({ name: 'Smoke', texture: 'puff', rate: 4, life: [2.5, 3.5], speed: [0.3, 0.6], size: [0.6, 1], lightEmission: 0, acceleration: [0, 0.5, 0], alphaCurve: [[0, 0], [0.3, 0.3], [1, 0]], sizeCurve: [[0, 0.5], [1, 1.8]], gradient: G([0, '#4a4a4f', 1], [1, '#202024', 1]), shape: { type: 'disc', radius: 0.2, angle: 0, size: [1, 1, 1], style: 'volume', inout: 'outward', partial: 1 } }),
+  ] }),
+  'Estus Heal': () => defaultEffect({ name: 'Estus Heal', duration: 2.2, loop: false, emitters: [
+    defaultEmitter({ name: 'Motes', texture: 'soft', rate: 40, loop: false, duration: 2, shape: { type: 'ring', radius: 0.5, angle: 0, size: [1, 1, 1], style: 'volume', inout: 'outward', partial: 1 }, life: [1, 1.6], speed: [0.2, 0.5], size: [0.05, 0.1], acceleration: [0, 1.2, 0], vortex: { strength: 1.5, axis: [0, 1, 0] }, gradient: G([0, '#fff3b0', 1], [1, '#ffb52e', 1]), intensity: 2.2, light: { enabled: true, color: '#ffc04a', intensity: 3, range: 6, flicker: 0.1 } }),
+    defaultEmitter({ name: 'Glow', texture: 'glow', rate: 0, loop: false, bursts: [{ t: 0, count: 1 }], life: [1.6, 1.6], speed: [0, 0], size: [2.2, 2.2], spin: [0, 0], alphaCurve: [[0, 0], [0.3, 0.8], [1, 0]], gradient: G([0, '#ffe9a0', 1], [1, '#ff9a2a', 1]), intensity: 1.2 }),
+  ] }),
+  'Parry Spark': () => defaultEffect({ name: 'Parry Spark', duration: 0.5, loop: false, emitters: [
+    defaultEmitter({ name: 'Flash', texture: 'burst', rate: 0, loop: false, bursts: [{ t: 0, count: 1 }], life: [0.1, 0.1], speed: [0, 0], size: [1.4, 1.4], spin: [0, 0], gradient: G([0, '#ffffff', 1], [1, '#bfe3ff', 1]), intensity: 3 }),
+    defaultEmitter({ name: 'Sparks', texture: 'streak', rate: 0, loop: false, bursts: [{ t: 0, count: 36 }], shape: { type: 'cone', radius: 0.02, angle: 70, size: [1, 1, 1], style: 'volume', inout: 'outward', partial: 1 }, life: [0.15, 0.4], speed: [5, 12], size: [0.03, 0.06], stretch: 0.12, orientation: 'velocity', drag: 2, acceleration: [0, -6, 0], gradient: G([0, '#ffffff', 1], [0.5, '#ffe29a', 1], [1, '#ff8a2a', 1]), intensity: 3, trail: { enabled: true, segments: 6, interval: 0.015, width: 0.5, fade: 1.3 } }),
+  ] }),
+  'Soul Absorb': () => defaultEffect({ name: 'Soul Absorb', duration: 1.8, loop: false, emitters: [
+    defaultEmitter({ name: 'Souls', texture: 'soft', rate: 60, loop: false, duration: 1.2, shape: { type: 'sphere', radius: 2, angle: 0, size: [1, 1, 1], style: 'surface', inout: 'inward', partial: 1 }, life: [0.8, 1.2], speed: [1, 2], size: [0.3, 0.5], alphaCurve: [[0, 0], [0.1, 1], [1, 1]], attractor: { strength: 22, pos: [0, 1, 0], radius: 6 }, drag: 0.6, gradient: G([0, '#d6f0ff', 1], [1, '#6a8cff', 1]), intensity: 3, trail: { enabled: true, segments: 10, interval: 0.03, width: 0.5, fade: 1 }, light: { enabled: true, color: '#7aa8ff', intensity: 3, range: 6, flicker: 0.15 } }),
+  ] }),
+  'Fog Gate': () => defaultEffect({ name: 'Fog Gate', duration: 4, emitters: [
+    defaultEmitter({ name: 'Fog', texture: 'smoke', rate: 14, life: [3, 4.5], speed: [0.05, 0.2], size: [0.6, 1], lightEmission: 0, shape: { type: 'box', radius: 0, angle: 0, size: [3, 3.5, 0.2], style: 'volume', inout: 'outward', partial: 1 }, noise: { strength: 0.6, frequency: 0.6 }, alphaCurve: [[0, 0], [0.3, 0.14], [0.7, 0.14], [1, 0]], sizeCurve: [[0, 0.8], [1, 1.2]], gradient: G([0, '#dfe5f2', 1], [1, '#8d9ab8', 1]), maxParticles: 300 }),
+  ] }),
+  'Roll Dust': () => defaultEffect({ name: 'Roll Dust', duration: 0.8, loop: false, emitters: [
+    defaultEmitter({ name: 'Dust', texture: 'dust', rate: 0, loop: false, bursts: [{ t: 0, count: 14 }], shape: { type: 'disc', radius: 0.25, angle: 0, size: [1, 1, 1], style: 'volume', inout: 'outward', partial: 1 }, life: [0.5, 0.9], speed: [0.8, 1.8], size: [0.3, 0.5], drag: 2.5, acceleration: [0, 0.4, 0], lightEmission: 0, alphaCurve: [[0, 0], [0.15, 0.45], [1, 0]], sizeCurve: [[0, 0.5], [1, 1.6]], gradient: G([0, '#a89c88', 1], [1, '#6f665a', 1]), orientation: 'camera' }),
+  ] }),
+});
