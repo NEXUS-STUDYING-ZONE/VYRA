@@ -5,7 +5,7 @@ import * as THREE from 'three/webgpu';
 export const BUILTIN = {
   soft: { label: 'Soft glow' }, spark: { label: 'Spark' }, ring: { label: 'Ring' }, smoke: { label: 'Smoke' }, star: { label: 'Star' }, streak: { label: 'Streak' },
   glow: { label: 'Hot glow' }, crescent: { label: 'Slash crescent' }, bolt: { label: 'Lightning bolt' }, dust: { label: 'Dust' },
-  flame: { label: 'Flame sheet', sheet: '4x4' }, burst: { label: 'Explosion sheet', sheet: '4x4' }, puff: { label: 'Smoke puff sheet', sheet: '4x4' },
+  flame: { label: 'Flame sheet', sheet: '4x4' }, burst: { label: 'Explosion sheet', sheet: '4x4' }, puff: { label: 'Smoke puff sheet', sheet: '4x4' }, billow: { label: 'Billowing dust sheet', sheet: '4x4' },
 };
 export const SHEET_LAYOUT = Object.fromEntries(Object.entries(BUILTIN).filter(([, v]) => v.sheet).map(([k, v]) => [k, v.sheet]));
 export const textureNames = () => Object.keys(BUILTIN);
@@ -33,8 +33,33 @@ function single(kind) {
   else if (kind === 'bolt') { g.strokeStyle = '#fff'; g.lineCap = 'round'; g.shadowColor = '#fff'; g.shadowBlur = 16; for (const [w, a] of [[8, .45], [3, 1]]) { g.lineWidth = w; g.globalAlpha = a; g.beginPath(); let x = m, y = 4; g.moveTo(x, y); for (let i = 1; i <= 8; i++) { x = m + (hash(i * 3.1) - .5) * 52; y = 4 + i * (S - 8) / 8; g.lineTo(x, y); } g.stroke(); } g.globalAlpha = 1; }
   return c;
 }
+/* Billowing dust: per-pixel 3D value-noise fbm (time = frame), lobed expanding cloud with baked top-left lighting (rgb = shade, alpha = density) */
+const h3 = (x, y, z) => { const n = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return n - Math.floor(n); };
+function vnoise(x, y, z) {
+  const xi = Math.floor(x), yi = Math.floor(y), zi = Math.floor(z), u = x - xi, v = y - yi, w = z - zi, f = t => t * t * (3 - 2 * t), a = f(u), b = f(v), c = f(w), L = (p, q, r) => p + (q - p) * r;
+  return L(L(L(h3(xi, yi, zi), h3(xi + 1, yi, zi), a), L(h3(xi, yi + 1, zi), h3(xi + 1, yi + 1, zi), a), b), L(L(h3(xi, yi, zi + 1), h3(xi + 1, yi, zi + 1), a), L(h3(xi, yi + 1, zi + 1), h3(xi + 1, yi + 1, zi + 1), a), b), c);
+}
+const fbm = (x, y, z) => { let s = 0, a = 0.5, f = 1; for (let o = 0; o < 5; o++) { s += a * vnoise(x * f, y * f, z * f); f *= 2.03; a *= 0.5; } return s; };
+const sstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+function billowSheet() {
+  const F = 4, cell = 128, S = F * cell, [c, g] = mk(S), img = g.createImageData(S, S);
+  const dens = (nx, ny, p) => {                               // nx,ny in -1..1
+    const r = Math.hypot(nx, ny), R = 0.42 + 0.3 * Math.sqrt(p), n = fbm(nx * 2.6 + 11, ny * 2.6 + 5, p * 1.6), n2 = fbm(nx * 5.5 + 3, ny * 5.5 + 9, p * 2.2 + 4);
+    const edge = R * (0.55 + 0.75 * n); return sstep(edge, edge * 0.35, r) * (0.55 + 0.6 * n2);
+  };
+  for (let f = 0; f < 16; f++) {
+    const p = f / 15, ox = (f % F) * cell, oy = Math.floor(f / F) * cell, fade = 1 - 0.55 * p * p;
+    for (let y = 0; y < cell; y++) for (let x = 0; x < cell; x++) {
+      const nx = (x / cell) * 2 - 1, ny = (y / cell) * 2 - 1, d = Math.min(1, dens(nx, ny, p)), dl = Math.min(1, dens(nx - 0.07, ny - 0.07, p)), vign = sstep(1, 0.8, Math.hypot(nx, ny));
+      const shade = Math.min(1, Math.max(0.28, 0.72 + 2.2 * (dl - d) + 0.18 * (-ny)));       // density toward the light = lit; core darker
+      const o = ((oy + y) * S + ox + x) * 4, v = Math.round(255 * shade); img.data[o] = img.data[o + 1] = img.data[o + 2] = v; img.data[o + 3] = Math.round(255 * Math.min(1, d * fade * vign));
+    }
+  }
+  g.putImageData(img, 0, 0); return c;
+}
 /** 4x4 sheet: each frame is built from the same seeds, evolving with progress p = f/15 */
 function sheet(kind) {
+  if (kind === 'billow') return billowSheet();
   const F = 4, S = 256, [c, g] = mk(S), cell = S / F;
   for (let f = 0; f < 16; f++) {
     const p = f / 15, cx = (f % F) * cell + cell / 2, cy = Math.floor(f / F) * cell + cell / 2;

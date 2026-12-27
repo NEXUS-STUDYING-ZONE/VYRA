@@ -122,6 +122,8 @@ export class ParticleSim {
         if (gr.kill) { if (hasDeath) this.deaths.push(this.pos[j], gr.y, this.pos[j + 2]); this.kill(i); i--; continue; }
         if (hasHit && this.vel[j + 1] < -0.5) this.hits.push(this.pos[j], gr.y, this.pos[j + 2]);   // once per real landing, not while resting
         this.pos[j + 1] = gr.y; this.vel[j + 1] = Math.abs(this.vel[j + 1]) * gr.bounce; this.vel[j] *= 1 - gr.friction; this.vel[j + 2] *= 1 - gr.friction;
+        this.spin[i] *= 0.6;                                                                    // impacts bleed spin
+        if (this.vel[j + 1] < 0.6) { this.vel[j + 1] = 0; const k = Math.max(0, 1 - 7 * sdt); this.spin[i] *= k; this.vel[j] *= Math.max(0, 1 - 3 * sdt); this.vel[j + 2] *= Math.max(0, 1 - 3 * sdt); }   // resting: roll to a stop
       }
       this.rot[i] += this.spin[i] * sdt;
     }

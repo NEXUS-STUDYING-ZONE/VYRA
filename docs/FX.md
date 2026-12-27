@@ -33,11 +33,13 @@ npm test                                                    # fx.test.mjs: 15 te
 
 - **Engine modules added later:** curl noise (`noise.mode:'curl'`), colour/size by speed, `onCollision` sub-emitter (ground hits), ribbon trails, per-emitter point light; SFX per-layer **LFO** (pitch in semitones / gain 0..1 / filter in octaves; sine, triangle, square, saw, random); `analysis.js` (FFT, magnitude, spectrogram) behind the SFX Spectrogram view.
 
+- **Billow dust**: texture `billow` (4x4 flipbook, per-pixel fbm with baked lighting). Reference effect: preset `Ground Slam` (dust ring + plume + fine dust + rocks with on-hit puffs + shock ring + flash).
+
 ## Verified (Chromium headless, WebGL2 fallback, swiftshader)
 VFX: presets render, edit + undo/redo, curve points, serialize. SFX: waveform, effects chain UI (3 cards on Explosion), add Flange, switch layer to Sample, import WAV (asset stored, layer linked), export WAV (RIFF, 340 KB). Skill: preset plays, VFX spawned, event fired, clip drag. Script console and JSON export/import. `npm test`: 61/61.
 
 ## NOT verified / not built (next steps)
 - Real audio output (headless has no speaker), 3D panning by ear, MP3/OGG import; touch; WebGPU; Safari; layout below 980 px.
 - Game does not load skills yet — `SkillPlayer` + `FxInstance` wiring is the missing piece (use `src/studio/fx/*` only, never Studio UI code).
-- VFX: ribbon trails exist (per-emitter Trail section; verified visually on Slash Arc sparks only). Per-emitter point light (Light section, Torch Flame uses it): confirmed a PointLight exists in the scene with non-zero intensity; NOT visually checked on lit geometry. Mesh particles exist (Renderer section; cube/sphere/shard/cone/ico, lit, tumble; verified visually with Fire Explosion debris). No soft particles, GPU sim . SFX: no spectrum view, per-layer LFO. Skill: no camera-path track, snapping, clip copy/paste.
+- VFX: ribbon trails exist (per-emitter Trail section; verified visually on Slash Arc sparks only). Per-emitter point light (Light section, Torch Flame uses it): confirmed a PointLight exists in the scene with non-zero intensity; NOT visually checked on lit geometry. Mesh particles exist (Renderer section; shapes rock/chunk (procedural irregular, mottled, faceted), cube/sphere/shard/cone/ico; irregular + colour variation; rocks roll to a stop on the ground; cube/sphere/shard/cone/ico, lit, tumble; verified visually with Fire Explosion debris). No soft particles, GPU sim . SFX: no spectrum view, per-layer LFO. Skill: no camera-path track, snapping, clip copy/paste.
 - Animation editor is intentionally postponed; Skill `anim` clips play only clips that exist on a scene object.

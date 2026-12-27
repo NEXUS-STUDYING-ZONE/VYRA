@@ -6,7 +6,7 @@ import { hex } from './curves.js';
 export const FX_FORMAT = 'vyra-fx';
 export const FX_VERSION = 1;
 export const SHAPES = ['point', 'sphere', 'hemisphere', 'cone', 'box', 'disc', 'ring'];
-export const TEXTURES = ['soft', 'glow', 'spark', 'ring', 'smoke', 'star', 'streak', 'crescent', 'bolt', 'dust', 'flame', 'burst', 'puff'];   // + 'custom:<assetId>' (imported images)
+export const TEXTURES = ['soft', 'glow', 'spark', 'ring', 'smoke', 'star', 'streak', 'crescent', 'bolt', 'dust', 'flame', 'burst', 'puff', 'billow'];   // + 'custom:<assetId>' (imported images)
 export const BLENDS = ['additive', 'normal'];
 
 let _id = 0;
@@ -18,7 +18,7 @@ export const ORIENTATIONS = ['camera', 'velocity', 'horizontal', 'vertical'];
 export const FLIP_LAYOUTS = ['none', '2x2', '4x4', '8x8'];
 export const FLIP_MODES = ['loop', 'oneshot', 'pingpong', 'random'];
 export const RENDERERS = ['sprite', 'mesh'];
-export const MESH_SHAPES = ['cube', 'sphere', 'shard', 'cone', 'ico'];
+export const MESH_SHAPES = ['rock', 'chunk', 'cube', 'sphere', 'shard', 'cone', 'ico'];
 export const SHAPE_STYLES = ['volume', 'surface'];
 export const SHAPE_INOUT = ['outward', 'inward', 'both'];
 /** the v2 fields with their defaults; `over` may override any of them (and `blend` maps to lightEmission when not given) */
@@ -35,7 +35,7 @@ function EMITTER_V2(over = {}) {
     ground: { enabled: false, y: 0, bounce: 0.4, friction: 0.2, kill: false },
     trail: { enabled: false, segments: 10, interval: 0.03, width: 1, fade: 1 },                // ribbon behind each particle (segments x interval = trail length in seconds)
     light: { enabled: false, color: '#ffaa55', intensity: 3, range: 6, flicker: 0.2 },        // one point light at the particle centroid, strength follows particle alpha
-    renderer: 'sprite', mesh: { shape: 'cube', lit: true, tumble: 1 },                          // renderer 'mesh' draws instanced 3D shapes (debris, shards) instead of billboards
+    renderer: 'sprite', mesh: { shape: 'cube', lit: true, tumble: 1, irregular: 0, colorVar: 0 },                          // renderer 'mesh' draws instanced 3D shapes (debris, shards) instead of billboards
     onDeath: { spawn: '', count: 1 },                                   // sub-emitter: name of another emitter in the same effect, bursts at the death position
     ...pick(over, ['orientation', 'squash', 'zOffset', 'direction', 'acceleration', 'velocityInheritance', 'timeScale', 'speedCurve', 'rateCurve', 'flipbook', 'noise', 'colorBySpeed', 'sizeBySpeed', 'onCollision', 'vortex', 'attractor', 'ground', 'trail', 'light', 'renderer', 'mesh', 'onDeath']),
   };
@@ -173,5 +173,27 @@ Object.assign(FX_PRESETS, {
   ] }),
   'Roll Dust': () => defaultEffect({ name: 'Roll Dust', duration: 0.8, loop: false, emitters: [
     defaultEmitter({ name: 'Dust', texture: 'dust', rate: 0, loop: false, bursts: [{ t: 0, count: 14 }], shape: { type: 'disc', radius: 0.25, angle: 0, size: [1, 1, 1], style: 'volume', inout: 'outward', partial: 1 }, life: [0.5, 0.9], speed: [0.8, 1.8], size: [0.3, 0.5], drag: 2.5, acceleration: [0, 0.4, 0], lightEmission: 0, alphaCurve: [[0, 0], [0.15, 0.45], [1, 0]], sizeCurve: [[0, 0.5], [1, 1.6]], gradient: G([0, '#a89c88', 1], [1, '#6f665a', 1]), orientation: 'camera' }),
+  ] }),
+});
+
+/* ---------- impact reference effect: organised ring of dust + believable rock debris ---------- */
+Object.assign(FX_PRESETS, {
+  'Ground Slam': () => defaultEffect({ name: 'Ground Slam', duration: 3.5, loop: false, emitters: [
+    defaultEmitter({ name: 'Dust Ring', texture: 'billow', rate: 0, loop: false, bursts: [{ t: 0, count: 26 }], maxParticles: 80, shape: { type: 'ring', radius: 0.35, angle: 0, size: [1, 1, 1], style: 'volume', inout: 'outward', partial: 1 },
+      life: [1.6, 2.4], speed: [3.2, 4.6], size: [1.1, 1.7], rotation: [0, 360], spin: [-12, 12], drag: 2.6, acceleration: [0, 0.35, 0], lightEmission: 0, noise: { strength: 1.4, frequency: 0.7, mode: 'curl' }, flipbook: { layout: '4x4', mode: 'oneshot', fps: [8, 8], startRandom: false, blendFrames: true },
+      sizeCurve: [[0, 0.55], [0.3, 1], [1, 1.45]], alphaCurve: [[0, 0], [0.08, 0.9], [0.45, 0.6], [1, 0]], gradient: G([0, '#a08566', 1], [0.5, '#7f6a50', 1], [1, '#5a4c3b', 1]), intensity: 1 }),
+    defaultEmitter({ name: 'Dust Plume', texture: 'billow', rate: 0, loop: false, bursts: [{ t: 0.02, count: 12 }], maxParticles: 40, shape: { type: 'disc', radius: 0.45, angle: 0, size: [1, 1, 1], style: 'volume', inout: 'outward', partial: 1 },
+      life: [1.8, 2.8], speed: [0.7, 1.8], size: [1.2, 1.9], rotation: [0, 360], spin: [-10, 10], drag: 1.4, acceleration: [0, 0.5, 0], lightEmission: 0, noise: { strength: 1.8, frequency: 0.6, mode: 'curl' }, flipbook: { layout: '4x4', mode: 'oneshot', fps: [8, 8], startRandom: false, blendFrames: true },
+      sizeCurve: [[0, 0.5], [1, 1.7]], alphaCurve: [[0, 0], [0.12, 0.75], [0.5, 0.45], [1, 0]], gradient: G([0, '#a8906f', 1], [1, '#625240', 1]), intensity: 1 }),
+    defaultEmitter({ name: 'Fine Dust', texture: 'dust', rate: 0, loop: false, bursts: [{ t: 0.02, count: 70 }], maxParticles: 120, shape: { type: 'disc', radius: 0.6, angle: 0, size: [1, 1, 1], style: 'volume', inout: 'outward', partial: 1 },
+      life: [1.4, 3], speed: [1, 5], size: [0.07, 0.16], drag: 2.2, acceleration: [0, 0.2, 0], lightEmission: 0, noise: { strength: 2, frequency: 1.2, mode: 'curl' }, alphaCurve: [[0, 0], [0.1, 0.7], [1, 0]], gradient: G([0, '#b3a68f', 1], [1, '#7a6f5f', 1]), intensity: 1 }),
+    defaultEmitter({ name: 'Rocks', renderer: 'mesh', mesh: { shape: 'rock', lit: true, tumble: 1.4, irregular: 0.45, colorVar: 0.3 }, texture: 'soft', rate: 0, loop: false, bursts: [{ t: 0, count: 16 }], maxParticles: 40,
+      shape: { type: 'cone', radius: 0.3, angle: 48, size: [1, 1, 1], style: 'volume', inout: 'outward', partial: 1 }, life: [2.6, 3.2], speed: [4.5, 9], size: [0.1, 0.36], rotation: [0, 360], spin: [-420, 420], drag: 0.15, acceleration: [0, -24, 0],
+      ground: { enabled: true, y: 0, bounce: 0.32, friction: 0.45, kill: false }, onCollision: { spawn: 'Rock Puff', count: 1 }, sizeCurve: [[0, 1], [1, 1]], alphaCurve: [[0, 1], [0.8, 1], [1, 0]], gradient: G([0, '#4b443a', 1], [1, '#332d26', 1]), intensity: 1.15 }),
+    defaultEmitter({ name: 'Rock Puff', texture: 'billow', rate: 0, loop: false, bursts: [], maxParticles: 120, shape: { type: 'point', radius: 0, angle: 0, size: [1, 1, 1], style: 'volume', inout: 'outward', partial: 1 },
+      life: [0.7, 1.1], speed: [0.2, 0.7], size: [0.3, 0.5], rotation: [0, 360], spin: [-20, 20], drag: 2, acceleration: [0, 0.4, 0], lightEmission: 0, flipbook: { layout: '4x4', mode: 'oneshot', fps: [8, 8], startRandom: false, blendFrames: true },
+      sizeCurve: [[0, 0.6], [1, 1.3]], alphaCurve: [[0, 0], [0.1, 0.6], [1, 0]], gradient: G([0, '#9b8c76', 1], [1, '#665c4d', 1]), intensity: 1 }),
+    defaultEmitter({ name: 'Shock Ring', texture: 'ring', rate: 0, loop: false, bursts: [{ t: 0, count: 1 }], life: [0.35, 0.35], speed: [0, 0], size: [7, 7], rotation: [0, 0], spin: [0, 0], orientation: 'horizontal', zOffset: 0, sizeCurve: [[0, 0.1], [1, 1]], alphaCurve: [[0, 0.7], [1, 0]], gradient: G([0, '#e8dcc6', 1], [1, '#b8a98e', 1]), intensity: 1.2, lightEmission: 0.25 }),
+    defaultEmitter({ name: 'Flash', texture: 'glow', rate: 0, loop: false, bursts: [{ t: 0, count: 1 }], life: [0.14, 0.14], speed: [0, 0], size: [3, 3], spin: [0, 0], gradient: G([0, '#fff2d6', 1], [1, '#ffbf70', 1]), intensity: 1.6, light: { enabled: true, color: '#ffc880', intensity: 4, range: 9, flicker: 0 } }),
   ] }),
 });
