@@ -18,11 +18,12 @@ function basisFromY(d, m) {
 }
 const nz = (x, y, z) => Math.sin(x * 1.7 + Math.sin(y * 2.3 + z)) * Math.cos(z * 1.3 + Math.sin(x * 0.9)) ;   // cheap smooth pseudo-noise in [-1,1]
 
+const ZERO = [0, 0, 0];
 export class ParticleSim {
   constructor(em) { this.em = em; this.reset(); }
   reset() {
     const n = this.em.maxParticles;
-    this.cap = n; this.count = 0; this.time = 0; this.acc = 0; this.burstDone = new Set(); this.deaths = []; this.hits = []; this.pending = 0;
+    this.cap = n; this.count = 0; this.time = 0; this.acc = 0; this.burstDone = new Set(); this.deaths = []; this.hits = []; this.pending = 0; this.colliders = []; this.origin = null;
     this.rand = rng(this.em.seed || 1); this.basis = basisFromY(this.em.direction || [0, 1, 0], new Float32Array(9));
     this.pos = new Float32Array(n * 3); this.vel = new Float32Array(n * 3);
     this.age = new Float32Array(n); this.life = new Float32Array(n);
@@ -80,8 +81,39 @@ export class ParticleSim {
     if (this.S) { this.hn[i] = this.hn[l]; this.hist.copyWithin(i * this.S * 3, l * this.S * 3, (l + 1) * this.S * 3); }
   }
 
+  /** Scene colliders in WORLD space: { type:'sphere', c:[x,y,z], r } | { type:'box', c:[x,y,z], h:[hx,hy,hz], R:[9 numbers, row-major world->local rows = box axes] }.
+      Returns true when the particle was killed. Resolves penetration, reflects velocity (bounce), damps tangential velocity (friction), bleeds spin, reports hits to onCollision. */
+  collideScene(i, hasHit, hasDeath, off) {
+    const cd = this.em.collide, j = i * 3, P = this.pos, V = this.vel; let hit = false, vn0 = 0;
+    for (const c of this.colliders) {
+      const px = P[j] + off[0], py = P[j + 1] + off[1], pz = P[j + 2] + off[2]; let nx, ny, nz, pen;
+      if (c.type === 'sphere') { const dx = px - c.c[0], dy = py - c.c[1], dz = pz - c.c[2], l = Math.hypot(dx, dy, dz); if (l >= c.r) continue; const inv = l > 1e-6 ? 1 / l : 0; nx = inv ? dx * inv : 0; ny = inv ? dy * inv : 1; nz = inv ? dz * inv : 0; pen = c.r - l; }
+      else {
+        const R = c.R, dx = px - c.c[0], dy = py - c.c[1], dz = pz - c.c[2];                       // R rows are the box axes in world space
+        const lx = R[0] * dx + R[1] * dy + R[2] * dz, ly = R[3] * dx + R[4] * dy + R[5] * dz, lz = R[6] * dx + R[7] * dy + R[8] * dz;
+        const ax = c.h[0] - Math.abs(lx), ay = c.h[1] - Math.abs(ly), az = c.h[2] - Math.abs(lz); if (ax <= 0 || ay <= 0 || az <= 0) continue;
+        let lnx = 0, lny = 0, lnz = 0; if (ax <= ay && ax <= az) { lnx = lx < 0 ? -1 : 1; pen = ax; } else if (ay <= az) { lny = ly < 0 ? -1 : 1; pen = ay; } else { lnz = lz < 0 ? -1 : 1; pen = az; }
+        nx = R[0] * lnx + R[3] * lny + R[6] * lnz; ny = R[1] * lnx + R[4] * lny + R[7] * lnz; nz = R[2] * lnx + R[5] * lny + R[8] * lnz;   // local normal -> world (R^T)
+      }
+      P[j] += nx * pen; P[j + 1] += ny * pen; P[j + 2] += nz * pen;
+      const vn = V[j] * nx + V[j + 1] * ny + V[j + 2] * nz;
+      if (vn < 0) {
+        vn0 = Math.min(vn0, vn); hit = true; const k = 1 + cd.bounce;
+        V[j] -= k * vn * nx; V[j + 1] -= k * vn * ny; V[j + 2] -= k * vn * nz;
+        const f = 1 - cd.friction, tn = V[j] * nx + V[j + 1] * ny + V[j + 2] * nz;
+        V[j] = (V[j] - tn * nx) * f + tn * nx; V[j + 1] = (V[j + 1] - tn * ny) * f + tn * ny; V[j + 2] = (V[j + 2] - tn * nz) * f + tn * nz;
+        this.spin[i] *= 0.6;
+      }
+    }
+    if (!hit) return false;
+    if (cd.kill) { if (hasDeath) this.deaths.push(P[j], P[j + 1], P[j + 2]); this.kill(i); return true; }
+    if (hasHit && vn0 < -0.5) this.hits.push(P[j], P[j + 1], P[j + 2]);
+    return false;
+  }
+
   /** advance by dt seconds. `effectTime` is the time inside the effect (start/duration/bursts); origin = emitter world position (world space + sub-emitters) */
   step(dt, effectTime = this.time + dt, origin = null) {
+    this.origin = origin;
     const e = this.em; this.time += dt;
     let ownerVel = null;
     if (origin) { if (this.lastOrigin && dt > 0) ownerVel = [(origin[0] - this.lastOrigin[0]) / dt, (origin[1] - this.lastOrigin[1]) / dt, (origin[2] - this.lastOrigin[2]) / dt]; this.lastOrigin = [origin[0], origin[1], origin[2]]; }
@@ -94,7 +126,7 @@ export class ParticleSim {
     }
     while (this.pending > 0) { this.pending--; this.spawn(origin, ownerVel, this._at?.shift()); }   // sub-emitter requests from another emitter
     const sdt = dt * (e.timeScale ?? 1), drag = Math.max(0, 1 - e.drag * sdt), g = e.gravity * sdt, tu = e.turbulence, ac = e.acceleration || [0, 0, 0];
-    const nzs = e.noise?.strength || 0, nzf = e.noise?.frequency || 1, vs = e.vortex?.strength || 0, at = e.attractor, gr = e.ground, hasDeath = !!e.onDeath?.spawn, hasHit = !!e.onCollision?.spawn;
+    const nzs = e.noise?.strength || 0, nzf = e.noise?.frequency || 1, vs = e.vortex?.strength || 0, at = e.attractor, gr = e.ground, hasDeath = !!e.onDeath?.spawn, hasHit = !!e.onCollision?.spawn, cd = e.collide, off = e.space === 'world' || !this.origin ? ZERO : this.origin;
     const vax = e.vortex?.axis || [0, 1, 0], vl = Math.hypot(vax[0], vax[1], vax[2]) || 1, vn = [vax[0] / vl, vax[1] / vl, vax[2] / vl];
     for (let i = 0; i < this.count; i++) {
       this.age[i] += sdt; const j = i * 3, k = this.age[i] / this.life[i];
@@ -125,6 +157,7 @@ export class ParticleSim {
         this.spin[i] *= 0.6;                                                                    // impacts bleed spin
         if (this.vel[j + 1] < 0.6) { this.vel[j + 1] = 0; const k = Math.max(0, 1 - 7 * sdt); this.spin[i] *= k; this.vel[j] *= Math.max(0, 1 - 3 * sdt); this.vel[j + 2] *= Math.max(0, 1 - 3 * sdt); }   // resting: roll to a stop
       }
+      if (cd?.enabled && this.colliders.length && this.collideScene(i, hasHit, hasDeath, off)) { i--; continue; }
       this.rot[i] += this.spin[i] * sdt;
     }
     if (this.S) {                                          // record trail points every `interval` seconds of effect time
@@ -163,12 +196,12 @@ export class ParticleSim {
 
 /** a whole effect: one sim per emitter + a clock; loops or reports done; routes onDeath sub-emitter spawns */
 export class EffectSim {
-  constructor(fx) { this.fx = fx; this.sims = fx.emitters.map(e => new ParticleSim(e)); this.time = 0; this.playing = true; this.byName = new Map(this.sims.map(s => [s.em.name, s])); }
+  constructor(fx) { this.colliders = []; this.fx = fx; this.sims = fx.emitters.map(e => new ParticleSim(e)); this.time = 0; this.playing = true; this.byName = new Map(this.sims.map(s => [s.em.name, s])); }
   reset() { this.time = 0; this.sims.forEach(s => s.reset()); }
   step(dt, origin = null) {
     if (!this.playing) return;
     this.time += dt;
-    for (const s of this.sims) s.step(dt, this.time, origin);
+    for (const s of this.sims) { s.colliders = this.colliders; s.step(dt, this.time, origin); }
     for (const s of this.sims) {                           // deaths -> sub-emitters (spawned next step, positions in the target's space = same space)
       if (!s.deaths.length) continue; const tgt = this.byName.get(s.em.onDeath?.spawn), n = s.em.onDeath?.count || 1;
       if (tgt && tgt !== s) { tgt._at = tgt._at || []; for (let i = 0; i < s.deaths.length; i += 3) for (let c = 0; c < n && tgt.pending + 1 <= tgt.cap; c++) { tgt._at.push([s.deaths[i], s.deaths[i + 1], s.deaths[i + 2]]); tgt.pending++; } }

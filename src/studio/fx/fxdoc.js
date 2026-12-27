@@ -35,10 +35,11 @@ function EMITTER_V2(over = {}) {
     ground: { enabled: false, y: 0, bounce: 0.4, friction: 0.2, kill: false },
     trail: { enabled: false, segments: 10, interval: 0.03, width: 1, fade: 1 },                // ribbon behind each particle (segments x interval = trail length in seconds)
     light: { enabled: false, color: '#ffaa55', intensity: 3, range: 6, flicker: 0.2 },        // one point light at the particle centroid, strength follows particle alpha
+    collide: { enabled: false, bounce: 0.3, friction: 0.4, kill: false },                       // collide with scene colliders (boxes / spheres supplied by the host)
     softDistance: 0,                                                                             // >0 fades sprites near opaque geometry (metres of depth); 0 = off
     renderer: 'sprite', mesh: { shape: 'cube', lit: true, tumble: 1, irregular: 0, colorVar: 0 },                          // renderer 'mesh' draws instanced 3D shapes (debris, shards) instead of billboards
     onDeath: { spawn: '', count: 1 },                                   // sub-emitter: name of another emitter in the same effect, bursts at the death position
-    ...pick(over, ['orientation', 'squash', 'zOffset', 'direction', 'acceleration', 'velocityInheritance', 'timeScale', 'speedCurve', 'rateCurve', 'flipbook', 'noise', 'colorBySpeed', 'sizeBySpeed', 'onCollision', 'vortex', 'attractor', 'ground', 'trail', 'light', 'renderer', 'mesh', 'softDistance', 'onDeath']),
+    ...pick(over, ['orientation', 'squash', 'zOffset', 'direction', 'acceleration', 'velocityInheritance', 'timeScale', 'speedCurve', 'rateCurve', 'flipbook', 'noise', 'colorBySpeed', 'sizeBySpeed', 'onCollision', 'vortex', 'attractor', 'ground', 'trail', 'light', 'renderer', 'mesh', 'collide', 'softDistance', 'onDeath']),
   };
 }
 const pick = (o, ks) => Object.fromEntries(ks.filter(k => k in o).map(k => [k, o[k]]));

@@ -264,3 +264,21 @@ test('partial nested emitter fields are completed with defaults (scripts / hand-
   assert.equal(e.noise.mode, 'curl'); assert.equal(e.noise.frequency, 1); assert.equal(e.flipbook.layout, '4x4'); assert.equal(e.flipbook.fps[0], 12);
   assert.deepEqual(validateEffect(normalizeEffect(defaultEffect({ emitters: [e] }))), []);
 });
+
+test('scene colliders: particles bounce off a box and a sphere, are pushed out, can die, and report hits', () => {
+  const R = [1, 0, 0, 0, 1, 0, 0, 0, 1];
+  const mk = (collide, extra = {}) => normalizeEffect(defaultEffect({ loop: false, duration: 3, emitters: [{ name: 'P', rate: 0, bursts: [{ t: 0, count: 12 }], life: [3, 3], speed: [0, 0], size: [0.1, 0.1], shape: { type: 'point' }, acceleration: [0, -20, 0], collide, ...extra }] }));
+  const run = (fx, cols, n = 120) => { const es = new EffectSim(fx); es.colliders = cols; for (let i = 0; i < n; i++) es.step(1 / 60); return es; };
+  // box top at y=0: particles start at y=2 (via spawn offset) and must stay above it
+  const box = { type: 'box', c: [0, -1, 0], h: [3, 1, 3], R };
+  const fx = mk({ enabled: true, bounce: 0.3, friction: 0.4, kill: false }, { shape: { type: 'point' }, direction: [0, 1, 0], speed: [0, 0], acceleration: [0, -20, 0] });
+  fx.emitters[0].shape = { ...fx.emitters[0].shape }; const es = run(fx, [box]); const s = es.sims[0];
+  for (let i = 0; i < s.count; i++) assert.ok(s.pos[i * 3 + 1] >= -1e-3, 'particle below the box top: ' + s.pos[i * 3 + 1]);
+  // without colliding they fall through
+  const free = run(mk({ enabled: false, bounce: 0.3, friction: 0.4, kill: false }), [box]); assert.ok(free.sims[0].pos[1] < -5);
+  // sphere resolves penetration and kill works
+  const sph = { type: 'sphere', c: [0, -2, 0], r: 2 }; const k = run(mk({ enabled: true, bounce: 0.3, friction: 0.4, kill: true }), [sph]); assert.equal(k.sims[0].count, 0);
+  // hit routing
+  const ef = normalizeEffect(defaultEffect({ loop: false, duration: 3, emitters: [{ name: 'P', rate: 0, bursts: [{ t: 0, count: 5 }], life: [3, 3], speed: [0, 0], shape: { type: 'point' }, acceleration: [0, -20, 0], collide: { enabled: true, bounce: 0.2, friction: 0.3, kill: false }, onCollision: { spawn: 'D', count: 2 } }, { name: 'D', rate: 0, life: [1, 1], speed: [0, 0], shape: { type: 'point' } }] }));
+  const e2 = new EffectSim(ef); e2.colliders = [{ ...box, c: [0, -3, 0] }]; let mx = 0; for (let i = 0; i < 120; i++) { e2.step(1 / 60); mx = Math.max(mx, e2.byName.get('D').count); } assert.ok(mx >= 10 && mx % 2 === 0, 'sub-emitter spawns per landing: ' + mx);
+});

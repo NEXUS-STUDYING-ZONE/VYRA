@@ -41,4 +41,7 @@ Partial nested dicts are fine (`"mesh": {"shape": "rock"}` keeps the other mesh 
 - Few large soft particles + many tiny ones beats many medium ones.
 
 ## 5. Known limits (honest)
-Checked on a software WebGL2 renderer, not on WebGPU hardware; the appearance judgment is subjective and not compared against a reference game. Soft particles: per-emitter "Soft particles (m)" fades sprites near opaque geometry (verified on WebGL2 with a wall: hard cut-lines disappear); not checked on WebGPU. No particle-to-particle collision, collision is a flat ground plane only.
+Checked on a software WebGL2 renderer, not on WebGPU hardware; the appearance judgment is subjective and not compared against a reference game. Soft particles: per-emitter "Soft particles (m)" fades sprites near opaque geometry (verified on WebGL2 with a wall: hard cut-lines disappear); not checked on WebGPU. No particle-to-particle collision, collision: flat ground plane plus scene colliders (every visible mesh as an oriented box, sphere meshes as spheres; no concave or per-triangle collision, particles are points). Scene collision verified visually with a cube + sphere and in unit tests.
+
+## 6. Colliding with your scene
+Collision section → **Collide with scene objects** (bounce, friction, die-on-hit). It works for any emitter, sprite or mesh. Objects in the Studio scene become colliders automatically (box around each mesh, sphere for sphere meshes); mark an object `userData.noCollide = true` to exclude it. Python: `studio.set("effect", n, "emitters.Rocks.collide.enabled", True)`.

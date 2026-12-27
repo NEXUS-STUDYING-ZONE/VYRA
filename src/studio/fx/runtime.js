@@ -58,8 +58,23 @@ export class FxRuntime {
     this.root.add(i.group); this.shots.add(i); return i;
   }
   clearShots() { for (const s of this.shots) s.dispose(); this.shots.clear(); this.vp.invalidate(); }
+  /** world-space colliders from the Studio scene: spheres for sphere meshes, otherwise an oriented box around each mesh's bounds */
+  collectColliders() {
+    const out = [], v = new THREE.Vector3(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), m = new THREE.Matrix4(), ax = new THREE.Vector3();
+    for (const o of this.studio.allObjects()) {
+      if (!o.isMesh || !o.visible || !o.geometry || o.userData.noCollide) continue;
+      const g = o.geometry; if (!g.boundingBox) g.computeBoundingBox(); o.updateWorldMatrix(true, false); o.matrixWorld.decompose(v, q, sc);
+      const bb = g.boundingBox, cx = (bb.min.x + bb.max.x) / 2, cy = (bb.min.y + bb.max.y) / 2, cz = (bb.min.z + bb.max.z) / 2;
+      if ((g.type === 'SphereGeometry' || g.type === 'IcosahedronGeometry') && g.parameters?.radius) { const c = new THREE.Vector3(cx, cy, cz).applyMatrix4(o.matrixWorld); out.push({ type: 'sphere', c: [c.x, c.y, c.z], r: g.parameters.radius * Math.max(Math.abs(sc.x), Math.abs(sc.y), Math.abs(sc.z)) }); continue; }
+      const c = new THREE.Vector3(cx, cy, cz).applyMatrix4(o.matrixWorld); m.makeRotationFromQuaternion(q); const e = m.elements, R = [];
+      for (let k = 0; k < 3; k++) { ax.set(e[k * 4], e[k * 4 + 1], e[k * 4 + 2]); R.push(ax.x, ax.y, ax.z); }       // row k = world direction of local axis k
+      out.push({ type: 'box', c: [c.x, c.y, c.z], h: [Math.max(0.02, (bb.max.x - bb.min.x) / 2 * Math.abs(sc.x)), Math.max(0.02, (bb.max.y - bb.min.y) / 2 * Math.abs(sc.y)), Math.max(0.02, (bb.max.z - bb.min.z) / 2 * Math.abs(sc.z))], R });
+    }
+    return out;
+  }
   tick(dt, cam) {
-    let need = false;
+    let need = false; const cols = (this.preview || this.shots.size) ? this.collectColliders() : [];
+    if (this.preview) this.preview.sim.colliders = cols; for (const sh of this.shots) sh.sim.colliders = cols;
     if (this.preview && this.running) { this.preview.step(dt, cam); need = true; if (this.preview.done) this.running = false; }
     for (const s of [...this.shots]) { s.step(dt, cam); need = true; if (s.done) { s.dispose(); this.shots.delete(s); } }
     return need;
