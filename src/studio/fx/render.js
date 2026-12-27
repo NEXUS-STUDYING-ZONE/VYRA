@@ -4,7 +4,7 @@
    Blending: premultiplied (src ONE, dst ONE_MINUS_SRC_ALPHA). Per-instance colour is premultiplied by alpha*intensity and the
    per-instance alpha is alpha*(1-lightEmission): lightEmission 1 = pure additive, 0 = normal alpha blend, anything between mixes both. */
 import * as THREE from 'three/webgpu';
-import { mx_noise_float, positionLocal, vec3, attribute, texture, vec4, vec2, float, uv, floor, mod, mix } from 'three/tsl';
+import { mx_noise_float, positionLocal, vec3, attribute, texture, vec4, vec2, float, uv, floor, mod, mix, clamp, viewportLinearDepth, linearDepth } from 'three/tsl';
 import { EffectSim } from './sim.js';
 import { sampleCurve } from './curves.js';
 import { particleTexture } from './textures.js';
@@ -44,8 +44,10 @@ class EmitterView {
       const fr = attribute('iframe', 'float'), cell = idx => texture(tex, uv().add(vec2(mod(idx, G), float(G - 1).sub(floor(idx.div(G))))).div(G));
       const f0 = floor(fr); s = mix(cell(f0), cell(mod(f0.add(1), G * G)), fr.sub(f0));
     } else s = texture(tex);
-    mat.colorNode = vec4(s.rgb.mul(s.a), 1);                          // premultiplied by the sprite alpha; instanceColor carries gradient * alpha * intensity
-    mat.opacityNode = s.a.mul(attribute('ialpha', 'float'));
+    let soft = float(1);                                              // soft particles: fade out where the sprite plane is close to opaque scene geometry behind/under it
+    if ((e.softDistance || 0) > 0) soft = clamp(viewportLinearDepth.sub(linearDepth()).div(float(e.softDistance)), 0, 1);
+    mat.colorNode = vec4(s.rgb.mul(s.a).mul(soft), 1);                // premultiplied by the sprite alpha; instanceColor carries gradient * alpha * intensity
+    mat.opacityNode = s.a.mul(attribute('ialpha', 'float')).mul(soft);
     this.mesh = new THREE.InstancedMesh(geo, mat, n);
     this.mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3);
     this.mesh.frustumCulled = false; this.mesh.count = 0; this.mesh.renderOrder = (e.lightEmission ?? 1) > 0.5 ? 10 : 5;

@@ -41,4 +41,4 @@ Partial nested dicts are fine (`"mesh": {"shape": "rock"}` keeps the other mesh 
 - Few large soft particles + many tiny ones beats many medium ones.
 
 ## 5. Known limits (honest)
-Checked on a software WebGL2 renderer, not on WebGPU hardware; the appearance judgment is subjective and not compared against a reference game. No soft-particle depth fade yet (dust can clip hard into geometry), no particle-to-particle collision, collision is a flat ground plane only.
+Checked on a software WebGL2 renderer, not on WebGPU hardware; the appearance judgment is subjective and not compared against a reference game. Soft particles: per-emitter "Soft particles (m)" fades sprites near opaque geometry (verified on WebGL2 with a wall: hard cut-lines disappear); not checked on WebGPU. No particle-to-particle collision, collision is a flat ground plane only.

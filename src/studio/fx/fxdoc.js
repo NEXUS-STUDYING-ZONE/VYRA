@@ -35,9 +35,10 @@ function EMITTER_V2(over = {}) {
     ground: { enabled: false, y: 0, bounce: 0.4, friction: 0.2, kill: false },
     trail: { enabled: false, segments: 10, interval: 0.03, width: 1, fade: 1 },                // ribbon behind each particle (segments x interval = trail length in seconds)
     light: { enabled: false, color: '#ffaa55', intensity: 3, range: 6, flicker: 0.2 },        // one point light at the particle centroid, strength follows particle alpha
+    softDistance: 0,                                                                             // >0 fades sprites near opaque geometry (metres of depth); 0 = off
     renderer: 'sprite', mesh: { shape: 'cube', lit: true, tumble: 1, irregular: 0, colorVar: 0 },                          // renderer 'mesh' draws instanced 3D shapes (debris, shards) instead of billboards
     onDeath: { spawn: '', count: 1 },                                   // sub-emitter: name of another emitter in the same effect, bursts at the death position
-    ...pick(over, ['orientation', 'squash', 'zOffset', 'direction', 'acceleration', 'velocityInheritance', 'timeScale', 'speedCurve', 'rateCurve', 'flipbook', 'noise', 'colorBySpeed', 'sizeBySpeed', 'onCollision', 'vortex', 'attractor', 'ground', 'trail', 'light', 'renderer', 'mesh', 'onDeath']),
+    ...pick(over, ['orientation', 'squash', 'zOffset', 'direction', 'acceleration', 'velocityInheritance', 'timeScale', 'speedCurve', 'rateCurve', 'flipbook', 'noise', 'colorBySpeed', 'sizeBySpeed', 'onCollision', 'vortex', 'attractor', 'ground', 'trail', 'light', 'renderer', 'mesh', 'softDistance', 'onDeath']),
   };
 }
 const pick = (o, ks) => Object.fromEntries(ks.filter(k => k in o).map(k => [k, o[k]]));
@@ -183,10 +184,10 @@ Object.assign(FX_PRESETS, {
 /* ---------- impact reference effect: organised ring of dust + believable rock debris ---------- */
 Object.assign(FX_PRESETS, {
   'Ground Slam': () => defaultEffect({ name: 'Ground Slam', duration: 3.5, loop: false, emitters: [
-    defaultEmitter({ name: 'Dust Ring', texture: 'billow', rate: 0, loop: false, bursts: [{ t: 0, count: 26 }], maxParticles: 80, shape: { type: 'ring', radius: 0.35, angle: 0, size: [1, 1, 1], style: 'volume', inout: 'outward', partial: 1 },
+    defaultEmitter({ name: 'Dust Ring', texture: 'billow', softDistance: 0.6, rate: 0, loop: false, bursts: [{ t: 0, count: 26 }], maxParticles: 80, shape: { type: 'ring', radius: 0.35, angle: 0, size: [1, 1, 1], style: 'volume', inout: 'outward', partial: 1 },
       life: [1.6, 2.4], speed: [3.2, 4.6], size: [1.1, 1.7], rotation: [0, 360], spin: [-12, 12], drag: 2.6, acceleration: [0, 0.35, 0], lightEmission: 0, noise: { strength: 1.4, frequency: 0.7, mode: 'curl' }, flipbook: { layout: '4x4', mode: 'oneshot', fps: [8, 8], startRandom: false, blendFrames: true },
       sizeCurve: [[0, 0.55], [0.3, 1], [1, 1.45]], alphaCurve: [[0, 0], [0.08, 0.9], [0.45, 0.6], [1, 0]], gradient: G([0, '#a08566', 1], [0.5, '#7f6a50', 1], [1, '#5a4c3b', 1]), intensity: 1 }),
-    defaultEmitter({ name: 'Dust Plume', texture: 'billow', rate: 0, loop: false, bursts: [{ t: 0.02, count: 12 }], maxParticles: 40, shape: { type: 'disc', radius: 0.45, angle: 0, size: [1, 1, 1], style: 'volume', inout: 'outward', partial: 1 },
+    defaultEmitter({ name: 'Dust Plume', texture: 'billow', softDistance: 0.6, rate: 0, loop: false, bursts: [{ t: 0.02, count: 12 }], maxParticles: 40, shape: { type: 'disc', radius: 0.45, angle: 0, size: [1, 1, 1], style: 'volume', inout: 'outward', partial: 1 },
       life: [1.8, 2.8], speed: [0.7, 1.8], size: [1.2, 1.9], rotation: [0, 360], spin: [-10, 10], drag: 1.4, acceleration: [0, 0.5, 0], lightEmission: 0, noise: { strength: 1.8, frequency: 0.6, mode: 'curl' }, flipbook: { layout: '4x4', mode: 'oneshot', fps: [8, 8], startRandom: false, blendFrames: true },
       sizeCurve: [[0, 0.5], [1, 1.7]], alphaCurve: [[0, 0], [0.12, 0.75], [0.5, 0.45], [1, 0]], gradient: G([0, '#a8906f', 1], [1, '#625240', 1]), intensity: 1 }),
     defaultEmitter({ name: 'Fine Dust', texture: 'dust', rate: 0, loop: false, bursts: [{ t: 0.02, count: 70 }], maxParticles: 120, shape: { type: 'disc', radius: 0.6, angle: 0, size: [1, 1, 1], style: 'volume', inout: 'outward', partial: 1 },
