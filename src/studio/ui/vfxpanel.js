@@ -51,6 +51,8 @@ export class VfxPanel {
         eb('trash', 'Delete emitter', () => { this.em = null; this.edit('Delete emitter', d => { d.emitters = d.emitters.filter(x => x.id !== em.id); }, true); }, !em)),
       h('div', { class: 'body pad' },
         text('Name', () => this.fx.name, v => this.edit('Rename effect', d => { d.name = v; }, true)),
+        h('div', { class: 'grp-l', text: 'Level of detail (big levels)' }), check('Distance LOD', () => this.fx.lod?.enabled, v => this.edit('LOD', d => { d.lod = { ...(d.lod || {}), enabled: v }; }, true)),
+        ...(this.fx.lod?.enabled ? ['fadeStart:Thin out from (m):0:500:1', 'cullDistance:Hide beyond (m):1:1000:1', 'minAmount:Min amount:0:1:0.01'].map(spec => { const [k, l, mn, mx, st] = spec.split(':'); return num(l, () => this.fx.lod[k], v => this.edit('LOD ' + k, d => { d.lod[k] = v; }), { min: +mn, max: +mx, step: +st }); }) : []),
         num('Duration', () => this.fx.duration, v => this.edit('Effect duration', d => { d.duration = v; }), { min: 0.05, max: 60, step: 0.05, unit: 's' }),
         check('Loop', () => this.fx.loop, v => this.edit('Effect loop', d => { d.loop = v; })),
         h('div', { class: 'grp-l', text: 'Emitters' }), stack, em ? this.emitterProps(em) : h('div', { class: 'note', text: 'Add an emitter to start.' }))));

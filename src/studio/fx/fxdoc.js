@@ -64,7 +64,15 @@ const rawEmitter = (over = {}) => ({
 
 export const defaultEffect = (over = {}) => ({
   format: FX_FORMAT, version: FX_VERSION, id: uid('fx'), name: 'New Effect', duration: 2, loop: true, emitters: [defaultEmitter()], ...over,
+  lod: { enabled: false, fadeStart: 25, cullDistance: 60, minAmount: 0.2, ...(over.lod || {}) },        // distance level of detail for big levels: emission thins from fadeStart, nothing is drawn past cullDistance
 });
+/** distance -> { visible, amount (0..1 emission multiplier) } */
+export function lodFactor(lod, dist) {
+  if (!lod?.enabled) return { visible: true, amount: 1 };
+  if (dist >= lod.cullDistance) return { visible: false, amount: 0 };
+  if (dist <= lod.fadeStart) return { visible: true, amount: 1 };
+  const t = (dist - lod.fadeStart) / Math.max(1e-6, lod.cullDistance - lod.fadeStart); return { visible: true, amount: 1 - t * (1 - lod.minAmount) };
+}
 
 /* ---------- presets (starting points the artist tweaks, not baked results) ---------- */
 export const FX_PRESETS = {

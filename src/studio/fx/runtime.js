@@ -35,7 +35,7 @@ export class FxRuntime {
   constructor(studio, viewport) {
     setAssetLookup(id => studio.fx.asset(id)); setAudioLookup(() => studio.fx.audioMap()); window.VYRA_FX_DEBUG = { particleTexture };   // test hook
     this.studio = studio; this.vp = viewport; this.root = new THREE.Group(); this.root.name = '__fx'; viewport.scene.add(this.root);
-    this.preview = null; this.previewId = null; this.running = true; this.shots = new Set(); this.active = false;
+    this.preview = null; this.previewId = null; this.maxShots = 48; this.running = true; this.shots = new Set(); this.active = false;
     viewport.tickers.add((dt, cam) => this.tick(dt, cam));
     studio.fx.on('fxChanged', (kind, id) => { if (kind === 'effect' || kind === 'all') this.rebuild(id); });
     studio.fx.on('fxSelect', k => { if (k === 'effect' || k === 'all') this.rebuild(); });
@@ -54,6 +54,7 @@ export class FxRuntime {
   togglePlay() { this.running = !this.running; this.vp.invalidate(); return this.running; }
   /** fire-and-forget instance (used by the skill player); removed automatically when finished */
   spawn(doc, pos = null, mods = null) {
+    while (this.shots.size >= this.maxShots) { const old = this.shots.values().next().value; old.dispose(); this.shots.delete(old); }      // cap live one-shots (oldest dropped)
     const i = new FxInstance({ ...doc, loop: false }, mods); if (pos) i.group.position.fromArray(pos);
     this.root.add(i.group); this.shots.add(i); return i;
   }

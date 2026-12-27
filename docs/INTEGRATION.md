@@ -24,5 +24,7 @@ Without Studio (the game): `new FxInstance(effectDoc, mods)` (render.js) → add
 ## Scripting / automation
 Every editor action is a JSON call (`window.VYRA_API.call(method, args)` or the Python console `studio.*`); see `docs/SCRIPTING.md`. Useful for batch work: `studio.add("effect","empty")`, `add_emitter(..., template=...)`, `set`, `patch`, `validate`.
 
+Distance LOD: effect-level `lod` (UI: Effect panel → Distance LOD): emission thins from `fadeStart`, nothing drawn beyond `cullDistance` (still simulated so timing and events stay correct). `FxRuntime.maxShots` (48) caps live one-shots, oldest dropped.
+
 ## Known gaps (as of this commit)
-Game does not load skills/effects yet. No LOD / distance culling for effects, no pooling of FxInstance meshes (each spawn allocates), no GPU simulation (CPU, ~a few thousand particles per effect is fine, untested beyond that), soft particles and scene collision checked on a software WebGL2 renderer only, audio never listened to on real speakers by the author. See `docs/FX.md` for the verified / not verified list and `docs/VFX-GUIDE.md` for authoring.
+Game does not load skills/effects yet. No pooling of FxInstance meshes (each spawn allocates), no GPU simulation (CPU, ~a few thousand particles per effect is fine, untested beyond that), soft particles and scene collision checked on a software WebGL2 renderer only, audio never listened to on real speakers by the author. See `docs/FX.md` for the verified / not verified list and `docs/VFX-GUIDE.md` for authoring.

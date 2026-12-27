@@ -7,6 +7,7 @@ import * as THREE from 'three/webgpu';
 import { mx_noise_float, positionLocal, vec3, attribute, texture, vec4, vec2, float, uv, floor, mod, mix, clamp, viewportLinearDepth, linearDepth } from 'three/tsl';
 import { EffectSim } from './sim.js';
 import { sampleCurve } from './curves.js';
+import { lodFactor } from './fxdoc.js';
 import { particleTexture } from './textures.js';
 
 /** irregular rock: icosahedron with layered noise displacement + a flat bottom, faceted (flat shading is set on the material) */
@@ -167,7 +168,11 @@ export class FxInstance {
   step(dt, camera) {
     this.group.updateMatrixWorld(true);
     const w = this.group.getWorldPosition(_p); this._o[0] = w.x; this._o[1] = w.y; this._o[2] = w.z;
+    const lod = camera ? lodFactor(this.fx.lod, camera.position.distanceTo(w)) : { visible: true, amount: 1 }, base = this.baseRate ?? (this.baseRate = this.sim.sims[0]?.mods.rate ?? 1);
+    for (const s of this.sim.sims) s.mods.rate = base * lod.amount;
+    this.group.visible = lod.visible; this.lod = lod;
     this.sim.step(dt, this._o);
+    if (!lod.visible) { this.lights.forEach(v => { v.light.intensity = 0; }); return this.sim.playing; }      // culled: simulated (timing, events) but not drawn
     this.views.forEach(v => { v.mesh.matrixAutoUpdate = true; v.update(camera); });
     this.trails.forEach(v => v.update(camera)); this.lights.forEach(v => v.update(dt));
     return this.sim.playing;

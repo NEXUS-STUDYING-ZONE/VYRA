@@ -291,3 +291,11 @@ test('runtime mods: scale/speed/life/rate/intensity/tint tune a playing effect w
   assert.equal(b.o.g, 0); assert.ok(b.o.r > a.o.r * 2.5, 'intensity ' + a.o.r + ' -> ' + b.o.r);
   assert.equal(run({ rate: 0 }).n, a.n);          // rate only scales continuous emission, bursts stay
 });
+
+import { lodFactor } from '../src/studio/fx/fxdoc.js';
+test('LOD: full amount near, thins linearly, culled beyond; disabled = always full; old docs get defaults', () => {
+  const L = { enabled: true, fadeStart: 20, cullDistance: 60, minAmount: 0.2 };
+  assert.deepEqual(lodFactor(L, 5), { visible: true, amount: 1 }); assert.equal(lodFactor(L, 60).visible, false);
+  assert.ok(Math.abs(lodFactor(L, 40).amount - 0.6) < 1e-9); assert.deepEqual(lodFactor({ ...L, enabled: false }, 999), { visible: true, amount: 1 });
+  const old = { ...defaultEffect() }; delete old.lod; assert.equal(normalizeEffect(old).lod.enabled, false);
+});
