@@ -29,8 +29,9 @@ function EMITTER_V2(over = {}) {
     noise: { strength: 0, frequency: 1 }, vortex: { strength: 0, axis: [0, 1, 0] }, attractor: { strength: 0, pos: [0, 2, 0], radius: 4 },
     ground: { enabled: false, y: 0, bounce: 0.4, friction: 0.2, kill: false },
     trail: { enabled: false, segments: 10, interval: 0.03, width: 1, fade: 1 },                // ribbon behind each particle (segments x interval = trail length in seconds)
+    light: { enabled: false, color: '#ffaa55', intensity: 3, range: 6, flicker: 0.2 },        // one point light at the particle centroid, strength follows particle alpha
     onDeath: { spawn: '', count: 1 },                                   // sub-emitter: name of another emitter in the same effect, bursts at the death position
-    ...pick(over, ['orientation', 'squash', 'zOffset', 'direction', 'acceleration', 'velocityInheritance', 'timeScale', 'speedCurve', 'rateCurve', 'flipbook', 'noise', 'vortex', 'attractor', 'ground', 'trail', 'onDeath']),
+    ...pick(over, ['orientation', 'squash', 'zOffset', 'direction', 'acceleration', 'velocityInheritance', 'timeScale', 'speedCurve', 'rateCurve', 'flipbook', 'noise', 'vortex', 'attractor', 'ground', 'trail', 'light', 'onDeath']),
   };
 }
 const pick = (o, ks) => Object.fromEntries(ks.filter(k => k in o).map(k => [k, o[k]]));
@@ -80,7 +81,7 @@ export const FX_PRESETS = {
       sizeCurve: [[0, 0.4], [1, 1.6]], alphaCurve: [[0, 0], [0.15, 0.55], [1, 0]], gradient: G([0, '#6b6b72', 1], [1, '#2c2c30', 1]), intensity: 1 }),
   ] }),
   'Torch Flame': () => defaultEffect({ name: 'Torch Flame', duration: 2, emitters: [
-    defaultEmitter({ name: 'Flame', texture: 'flame', rate: 14, life: [0.5, 0.8], speed: [0.1, 0.25], size: [0.7, 1], shape: { type: 'disc', radius: 0.05, angle: 0, size: [1, 1, 1], style: 'volume', inout: 'outward', partial: 1 }, flipbook: { layout: '4x4', mode: 'loop', fps: [16, 16], startRandom: true, blendFrames: true },
+    defaultEmitter({ name: 'Flame', texture: 'flame', light: { enabled: true, color: '#ff9a3a', intensity: 4, range: 7, flicker: 0.35 }, rate: 14, life: [0.5, 0.8], speed: [0.1, 0.25], size: [0.7, 1], shape: { type: 'disc', radius: 0.05, angle: 0, size: [1, 1, 1], style: 'volume', inout: 'outward', partial: 1 }, flipbook: { layout: '4x4', mode: 'loop', fps: [16, 16], startRandom: true, blendFrames: true },
       lightEmission: 0.9, intensity: 1.2, alphaCurve: [[0, 0], [0.1, 1], [0.8, 0.8], [1, 0]], sizeCurve: [[0, 0.8], [1, 0.5]], gradient: G([0, '#fff1b8', 1], [0.5, '#ff9a2a', 1], [1, '#d6370a', 1]) }),
     defaultEmitter({ name: 'Sparks', texture: 'spark', rate: 7, life: [0.8, 1.6], speed: [0.4, 1.2], size: [0.03, 0.06], acceleration: [0, 0.8, 0], noise: { strength: 2.5, frequency: 1.2 }, shape: { type: 'disc', radius: 0.12, angle: 0, size: [1, 1, 1], style: 'volume', inout: 'outward', partial: 1 }, gradient: G([0, '#ffe08a', 1], [1, '#ff4a0a', 1]), intensity: 2.2 }),
     defaultEmitter({ name: 'Smoke', texture: 'puff', rate: 3, life: [1.8, 2.6], speed: [0.2, 0.4], size: [0.5, 0.8], lightEmission: 0, flipbook: { layout: '4x4', mode: 'oneshot', fps: [10, 10], startRandom: false, blendFrames: true }, acceleration: [0, 0.5, 0], start: 0,

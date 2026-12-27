@@ -37,5 +37,5 @@ VFX: presets render, edit + undo/redo, curve points, serialize. SFX: waveform, e
 ## NOT verified / not built (next steps)
 - Real audio output (headless has no speaker), 3D panning by ear, MP3/OGG import; touch; WebGPU; Safari; layout below 980 px.
 - Game does not load skills yet — `SkillPlayer` + `FxInstance` wiring is the missing piece (use `src/studio/fx/*` only, never Studio UI code).
-- VFX: ribbon trails exist (per-emitter Trail section; verified visually on Slash Arc sparks only). No mesh particles, light renderer, soft particles, GPU sim . SFX: no spectrum view, per-layer LFO. Skill: no camera-path track, snapping, clip copy/paste.
+- VFX: ribbon trails exist (per-emitter Trail section; verified visually on Slash Arc sparks only). Per-emitter point light (Light section, Torch Flame uses it): confirmed a PointLight exists in the scene with non-zero intensity; NOT visually checked on lit geometry. No mesh particles, soft particles, GPU sim . SFX: no spectrum view, per-layer LFO. Skill: no camera-path track, snapping, clip copy/paste.
 - Animation editor is intentionally postponed; Skill `anim` clips play only clips that exist on a scene object.
