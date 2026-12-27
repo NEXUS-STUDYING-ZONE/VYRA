@@ -29,6 +29,8 @@ export class ParticleSim {
     this.size0 = new Float32Array(n); this.rot = new Float32Array(n); this.spin = new Float32Array(n); this.seed = new Float32Array(n);
     this.frame0 = new Float32Array(n); this.fps = new Float32Array(n);
     this.lastOrigin = null;
+    const T = this.em.trail; this.S = T?.enabled ? Math.max(1, Math.min(48, T.segments | 0)) : 0;      // trail history: S past positions per particle, newest first
+    this.hist = this.S ? new Float32Array(n * this.S * 3) : null; this.hn = this.S ? new Uint8Array(n) : null; this.hacc = 0;
   }
 
   /** emission position + direction for the emitter shape, in emitter-local space (before the `direction` rotation) */
@@ -65,6 +67,7 @@ export class ParticleSim {
     const ox = at ? at[0] : w ? origin[0] : 0, oy = at ? at[1] : w ? origin[1] : 0, oz = at ? at[2] : w ? origin[2] : 0;
     this.pos[j] = P[0] + ox; this.pos[j + 1] = P[1] + oy; this.pos[j + 2] = P[2] + oz;
     this.vel[j] = V[0] * sp + (ownerVel ? ownerVel[0] * inh : 0); this.vel[j + 1] = V[1] * sp + (ownerVel ? ownerVel[1] * inh : 0); this.vel[j + 2] = V[2] * sp + (ownerVel ? ownerVel[2] * inh : 0);
+    if (this.S) this.hn[i] = 0;
     this.age[i] = 0; this.life[i] = Math.max(1e-3, r.range(e.life[0], e.life[1]));
     this.size0[i] = r.range(e.size[0], e.size[1]); this.rot[i] = r.range(e.rotation[0], e.rotation[1]) * D2R; this.spin[i] = r.range(e.spin[0], e.spin[1]) * D2R; this.seed[i] = r();
     const fb = e.flipbook, N = (FL[fb?.layout] || 1) ** 2; this.frame0[i] = fb?.startRandom ? Math.floor(r() * N) : 0; this.fps[i] = fb ? r.range(fb.fps[0], fb.fps[1]) : 0;
@@ -74,6 +77,7 @@ export class ParticleSim {
     const l = --this.count; if (i === l) return;
     for (const a of [this.pos, this.vel]) { a[i * 3] = a[l * 3]; a[i * 3 + 1] = a[l * 3 + 1]; a[i * 3 + 2] = a[l * 3 + 2]; }
     for (const a of [this.age, this.life, this.size0, this.rot, this.spin, this.seed, this.frame0, this.fps]) a[i] = a[l];
+    if (this.S) { this.hn[i] = this.hn[l]; this.hist.copyWithin(i * this.S * 3, l * this.S * 3, (l + 1) * this.S * 3); }
   }
 
   /** advance by dt seconds. `effectTime` is the time inside the effect (start/duration/bursts); origin = emitter world position (world space + sub-emitters) */
@@ -114,6 +118,13 @@ export class ParticleSim {
         this.pos[j + 1] = gr.y; this.vel[j + 1] = Math.abs(this.vel[j + 1]) * gr.bounce; this.vel[j] *= 1 - gr.friction; this.vel[j + 2] *= 1 - gr.friction;
       }
       this.rot[i] += this.spin[i] * sdt;
+    }
+    if (this.S) {                                          // record trail points every `interval` seconds of effect time
+      this.hacc += dt;
+      if (this.hacc >= (e.trail.interval || 0.03)) {
+        this.hacc = 0; const S = this.S, L = S * 3;
+        for (let i = 0; i < this.count; i++) { const b = i * L; this.hist.copyWithin(b + 3, b, b + L - 3); this.hist[b] = this.pos[i * 3]; this.hist[b + 1] = this.pos[i * 3 + 1]; this.hist[b + 2] = this.pos[i * 3 + 2]; if (this.hn[i] < S) this.hn[i]++; }
+      }
     }
     return this.count;
   }

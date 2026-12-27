@@ -28,8 +28,9 @@ function EMITTER_V2(over = {}) {
     flipbook: { layout: 'none', mode: 'loop', fps: [12, 12], startRandom: false, blendFrames: true },
     noise: { strength: 0, frequency: 1 }, vortex: { strength: 0, axis: [0, 1, 0] }, attractor: { strength: 0, pos: [0, 2, 0], radius: 4 },
     ground: { enabled: false, y: 0, bounce: 0.4, friction: 0.2, kill: false },
+    trail: { enabled: false, segments: 10, interval: 0.03, width: 1, fade: 1 },                // ribbon behind each particle (segments x interval = trail length in seconds)
     onDeath: { spawn: '', count: 1 },                                   // sub-emitter: name of another emitter in the same effect, bursts at the death position
-    ...pick(over, ['orientation', 'squash', 'zOffset', 'direction', 'acceleration', 'velocityInheritance', 'timeScale', 'speedCurve', 'rateCurve', 'flipbook', 'noise', 'vortex', 'attractor', 'ground', 'onDeath']),
+    ...pick(over, ['orientation', 'squash', 'zOffset', 'direction', 'acceleration', 'velocityInheritance', 'timeScale', 'speedCurve', 'rateCurve', 'flipbook', 'noise', 'vortex', 'attractor', 'ground', 'trail', 'onDeath']),
   };
 }
 const pick = (o, ks) => Object.fromEntries(ks.filter(k => k in o).map(k => [k, o[k]]));
@@ -94,7 +95,7 @@ export const FX_PRESETS = {
   ] }),
   'Slash Arc': () => defaultEffect({ name: 'Slash Arc', duration: 0.5, loop: false, emitters: [
     defaultEmitter({ name: 'Arc', texture: 'crescent', rate: 0, loop: false, bursts: [{ t: 0, count: 1 }], life: [0.22, 0.22], speed: [0, 0], size: [2.6, 2.6], rotation: [-20, -20], spin: [0, 0], orientation: 'vertical', sizeCurve: [[0, 0.6], [0.4, 1], [1, 1.15]], alphaCurve: [[0, 0], [0.15, 1], [1, 0]], squash: [[0, 0], [1, -0.5]], gradient: G([0, '#ffffff', 1], [1, '#79b8ff', 1]), intensity: 2.6, shape: { type: 'point', radius: 0, angle: 0, size: [1, 1, 1], style: 'volume', inout: 'outward', partial: 1 } }),
-    defaultEmitter({ name: 'Sparks', texture: 'streak', rate: 0, loop: false, bursts: [{ t: 0.05, count: 26 }], life: [0.15, 0.35], speed: [5, 11], size: [0.04, 0.07], stretch: 0.14, orientation: 'velocity', drag: 2, gradient: G([0, '#ffffff', 1], [1, '#79b8ff', 1]), intensity: 2.8, shape: { type: 'cone', radius: 0.02, angle: 70, size: [1, 1, 1], style: 'volume', inout: 'outward', partial: 1 } }),
+    defaultEmitter({ name: 'Sparks', texture: 'streak', rate: 0, loop: false, bursts: [{ t: 0.05, count: 26 }], trail: { enabled: true, segments: 8, interval: 0.02, width: 0.6, fade: 1.2 }, life: [0.15, 0.35], speed: [5, 11], size: [0.04, 0.07], stretch: 0.14, orientation: 'velocity', drag: 2, gradient: G([0, '#ffffff', 1], [1, '#79b8ff', 1]), intensity: 2.8, shape: { type: 'cone', radius: 0.02, angle: 70, size: [1, 1, 1], style: 'volume', inout: 'outward', partial: 1 } }),
   ] }),
   'Lightning Strike': () => defaultEffect({ name: 'Lightning Strike', duration: 0.8, loop: false, emitters: [
     defaultEmitter({ name: 'Bolt', texture: 'bolt', rate: 0, loop: false, bursts: [{ t: 0, count: 1 }, { t: 0.08, count: 1 }, { t: 0.16, count: 1 }], life: [0.09, 0.09], speed: [0, 0], size: [7, 7], rotation: [0, 0], spin: [0, 0], orientation: 'vertical', squash: [[0, 0.6], [1, 0.6]], gradient: G([0, '#ffffff', 1], [1, '#8fc4ff', 1]), intensity: 3.2, shape: { type: 'box', radius: 0, angle: 0, size: [0.8, 0, 0.8], style: 'volume', inout: 'outward', partial: 1  } }),

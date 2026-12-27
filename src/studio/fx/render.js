@@ -57,11 +57,51 @@ class EmitterView {
   dispose() { this.mesh.geometry.dispose(); this.mesh.material.dispose(); this.mesh.dispose?.(); }
 }
 
+/** ribbon trails: one camera-facing triangle strip per particle through [current position, ...history], tapering and fading toward the tail */
+class TrailView {
+  constructor(sim) {
+    this.sim = sim; const n = sim.cap, S = sim.S, P = S + 1, e = sim.em;
+    this.pos = new THREE.BufferAttribute(new Float32Array(n * P * 2 * 3), 3); this.col = new THREE.BufferAttribute(new Float32Array(n * P * 2 * 3), 3); this.al = new THREE.BufferAttribute(new Float32Array(n * P * 2), 1);
+    this.pos.setUsage(THREE.DynamicDrawUsage); this.col.setUsage(THREE.DynamicDrawUsage); this.al.setUsage(THREE.DynamicDrawUsage);
+    const idx = new Uint32Array(n * S * 6); let w = 0;
+    for (let i = 0; i < n; i++) for (let k = 0; k < S; k++) { const a = (i * P + k) * 2; idx.set([a, a + 1, a + 2, a + 1, a + 3, a + 2], w); w += 6; }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', this.pos); g.setAttribute('tcol', this.col); g.setAttribute('talpha', this.al); g.setIndex(new THREE.BufferAttribute(idx, 1));
+    const mat = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide });
+    mat.blending = THREE.CustomBlending; mat.blendEquation = THREE.AddEquation; mat.blendSrc = THREE.OneFactor; mat.blendDst = THREE.OneMinusSrcAlphaFactor; mat.blendSrcAlpha = THREE.OneFactor; mat.blendDstAlpha = THREE.OneMinusSrcAlphaFactor;
+    mat.colorNode = attribute('tcol', 'vec3'); mat.opacityNode = attribute('talpha', 'float');
+    this.mesh = new THREE.Mesh(g, mat); this.mesh.frustumCulled = false; this.mesh.renderOrder = (e.lightEmission ?? 1) > 0.5 ? 9 : 4;
+  }
+  update(camera) {
+    const s = this.sim, S = s.S, P = S + 1, e = s.em, T = e.trail, pa = this.pos.array, ca = this.col.array, aa = this.al.array, cp = camera.position;
+    const pts = this._pts || (this._pts = new Float32Array(P * 3)), tx = new THREE.Vector3(), sd = new THREE.Vector3(), vd = new THREE.Vector3();
+    for (let i = 0; i < s.cap; i++) {
+      const base = i * P * 2;
+      if (i >= s.count) { pa.fill(0, base * 3, (base + P * 2) * 3); aa.fill(0, base, base + P * 2); continue; }
+      s.evalParticle(i, _o); const n = s.hn[i] + 1, j = i * 3, hb = i * S * 3;
+      pts[0] = s.pos[j]; pts[1] = s.pos[j + 1]; pts[2] = s.pos[j + 2];
+      for (let k = 1; k < n; k++) { pts[k * 3] = s.hist[hb + (k - 1) * 3]; pts[k * 3 + 1] = s.hist[hb + (k - 1) * 3 + 1]; pts[k * 3 + 2] = s.hist[hb + (k - 1) * 3 + 2]; }
+      const hw = _o.size * 0.5 * (T.width ?? 1);
+      for (let k = 0; k < P; k++) {
+        const kk = Math.min(k, n - 1), o = (base + k * 2) * 3, t = kk / Math.max(1, S), f = Math.pow(1 - t, T.fade ?? 1), live = k < n ? 1 : 0;
+        const a = Math.max(0, kk - 1), b = Math.min(n - 1, kk + 1);
+        tx.set(pts[b * 3] - pts[a * 3], pts[b * 3 + 1] - pts[a * 3 + 1], pts[b * 3 + 2] - pts[a * 3 + 2]);
+        vd.set(cp.x - pts[kk * 3], cp.y - pts[kk * 3 + 1], cp.z - pts[kk * 3 + 2]); sd.crossVectors(tx, vd);
+        const l = sd.length(); if (l > 1e-8) sd.multiplyScalar(hw * f / l); else sd.set(0, 0, 0);
+        pa[o] = pts[kk * 3] + sd.x; pa[o + 1] = pts[kk * 3 + 1] + sd.y; pa[o + 2] = pts[kk * 3 + 2] + sd.z; pa[o + 3] = pts[kk * 3] - sd.x; pa[o + 4] = pts[kk * 3 + 1] - sd.y; pa[o + 5] = pts[kk * 3 + 2] - sd.z;
+        const m = f * live; ca[o] = ca[o + 3] = _o.r * m; ca[o + 1] = ca[o + 4] = _o.g * m; ca[o + 2] = ca[o + 5] = _o.b * m; aa[base + k * 2] = aa[base + k * 2 + 1] = _o.alpha * m;
+      }
+    }
+    this.pos.needsUpdate = true; this.col.needsUpdate = true; this.al.needsUpdate = true;
+  }
+  dispose() { this.mesh.geometry.dispose(); this.mesh.material.dispose(); }
+}
+
 /** a playing effect in the scene. group.position/rotation place it; world-space emitters leave trails behind it */
 export class FxInstance {
   constructor(fx) {
     this.fx = fx; this.sim = new EffectSim(fx); this.group = new THREE.Group(); this.group.name = 'fx:' + fx.name; this.group.userData.internal = true;
     this.views = this.sim.sims.map(s => { const v = new EmitterView(s); this.group.add(v.mesh); return v; });
+    this.trails = this.sim.sims.filter(s => s.S).map(s => { const v = new TrailView(s); this.group.add(v.mesh); return v; });
     this._o = [0, 0, 0];
   }
   get done() { return this.sim.done; }
@@ -70,7 +110,8 @@ export class FxInstance {
     const w = this.group.getWorldPosition(_p); this._o[0] = w.x; this._o[1] = w.y; this._o[2] = w.z;
     this.sim.step(dt, this._o);
     this.views.forEach(v => { v.mesh.matrixAutoUpdate = true; v.update(camera); });
+    this.trails.forEach(v => v.update(camera));
     return this.sim.playing;
   }
-  dispose() { this.group.removeFromParent(); this.views.forEach(v => v.dispose()); }
+  dispose() { this.group.removeFromParent(); this.views.forEach(v => v.dispose()); this.trails.forEach(v => v.dispose()); }
 }

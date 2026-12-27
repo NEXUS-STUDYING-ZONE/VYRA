@@ -200,3 +200,15 @@ test('sfx v2: effects extend the render with a tail, FM changes the spectrum, sa
   assert.ok(validateSfx({ ...dry, effects: [{ type: 'zz' }] }).length);
   for (const k of ['Explosion', 'Ice Shatter', 'Portal Whoosh', 'Robot Voice']) { const d = SFX_PRESETS[k](); assert.deepEqual(validateSfx(d), [], k); const p = renderSfx(d, 16000); assert.ok(p.every(Number.isFinite) && p.some(v => Math.abs(v) > 0.05), k); }
 });
+
+test('ribbon trails: history follows the particle, survives swap-remove, old docs get trail defaults', () => {
+  const fx = normalizeEffect(defaultEffect({ emitters: [{ name: 'T', rate: 0, bursts: [{ t: 0, count: 3 }], life: [5, 5], speed: [2, 2], shape: { type: 'point' }, trail: { enabled: true, segments: 5, interval: 0.05, width: 1, fade: 1 } }] }));
+  const sim = new ParticleSim(fx.emitters[0]); assert.equal(sim.S, 5);
+  for (let i = 0; i < 20; i++) sim.step(0.05, 0.05 * (i + 1));
+  assert.equal(sim.count, 3); assert.equal(sim.hn[0], 5);
+  const d = Math.hypot(sim.hist[0] - sim.hist[3], sim.hist[1] - sim.hist[4], sim.hist[2] - sim.hist[5]);   // consecutive history points are spaced by speed*interval
+  assert.ok(d > 0.05 && d < 0.3, 'spacing ' + d);
+  sim.kill(0); assert.equal(sim.count, 2); assert.equal(sim.hn[0], 5);
+  const old = normalizeEffect(defaultEffect({ emitters: [{ name: 'Old' }] })); delete old.emitters[0].trail;
+  assert.equal(normalizeEffect(old).emitters[0].trail.enabled, false);
+});
