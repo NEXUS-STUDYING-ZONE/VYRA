@@ -282,3 +282,12 @@ test('scene colliders: particles bounce off a box and a sphere, are pushed out, 
   const ef = normalizeEffect(defaultEffect({ loop: false, duration: 3, emitters: [{ name: 'P', rate: 0, bursts: [{ t: 0, count: 5 }], life: [3, 3], speed: [0, 0], shape: { type: 'point' }, acceleration: [0, -20, 0], collide: { enabled: true, bounce: 0.2, friction: 0.3, kill: false }, onCollision: { spawn: 'D', count: 2 } }, { name: 'D', rate: 0, life: [1, 1], speed: [0, 0], shape: { type: 'point' } }] }));
   const e2 = new EffectSim(ef); e2.colliders = [{ ...box, c: [0, -3, 0] }]; let mx = 0; for (let i = 0; i < 120; i++) { e2.step(1 / 60); mx = Math.max(mx, e2.byName.get('D').count); } assert.ok(mx >= 10 && mx % 2 === 0, 'sub-emitter spawns per landing: ' + mx);
 });
+
+test('runtime mods: scale/speed/life/rate/intensity/tint tune a playing effect without editing the document', () => {
+  const doc = normalizeEffect(defaultEffect({ loop: false, duration: 2, emitters: [{ name: 'M', rate: 0, bursts: [{ t: 0, count: 20 }], life: [2, 2], speed: [3, 3], size: [0.5, 0.5], shape: { type: 'point' }, intensity: 1 }] }));
+  const run = mods => { const es = new EffectSim(doc); if (mods) es.setMods(mods); es.step(1 / 60); const s = es.sims[0], o = { c: [0, 0, 0, 1] }; s.evalParticle(0, o); return { n: s.count, speed: Math.hypot(s.vel[0], s.vel[1], s.vel[2]), size: s.size0[0], life: s.life[0], o }; };
+  const a = run(), b = run({ scale: 2, life: 0.5, intensity: 3, tint: [1, 0, 0] });
+  assert.ok(Math.abs(b.speed / a.speed - 2) < 1e-6 && Math.abs(b.size / a.size - 2) < 1e-6 && Math.abs(b.life / a.life - 0.5) < 1e-6);
+  assert.equal(b.o.g, 0); assert.ok(b.o.r > a.o.r * 2.5, 'intensity ' + a.o.r + ' -> ' + b.o.r);
+  assert.equal(run({ rate: 0 }).n, a.n);          // rate only scales continuous emission, bursts stay
+});

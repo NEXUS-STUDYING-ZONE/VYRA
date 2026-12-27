@@ -8,7 +8,7 @@ import { clamp } from './curves.js';
 export const SKILL_FORMAT = 'vyra-skill';
 export const TRACK_TYPES = ['vfx', 'sfx', 'anim', 'shake', 'flash', 'event'];
 export const TRACK_COLORS = { vfx: '#ff8a3d', sfx: '#4cc9a6', anim: '#5aa2ff', shake: '#c78bff', flash: '#ffd84d', event: '#ff5d73' };
-const DEFAULT_PARAMS = { shake: { amount: 0.15, freq: 24 }, flash: { color: '#ffffff', intensity: 3, range: 6 }, vfx: { offset: [0, 0, 0], follow: 'caster' }, sfx: { volume: 1, pitch: 1 }, anim: { speed: 1 }, event: {} };
+const DEFAULT_PARAMS = { shake: { amount: 0.15, freq: 24 }, flash: { color: '#ffffff', intensity: 3, range: 6 }, vfx: { offset: [0, 0, 0], follow: 'caster', scale: 1, intensity: 1, speed: 1, rate: 1 }, sfx: { volume: 1, pitch: 1 }, anim: { speed: 1 }, event: {} };
 
 export const defaultClip = (type, o = {}) => ({ id: uid('c'), t: 0, dur: type === 'event' ? 0 : 0.5, ref: '', params: { ...DEFAULT_PARAMS[type] }, ...o });
 export const defaultTrack = (type, o = {}) => ({ id: uid('t'), type, name: type.toUpperCase(), mute: false, clips: [], ...o });

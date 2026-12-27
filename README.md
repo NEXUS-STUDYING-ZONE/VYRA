@@ -68,3 +68,14 @@ The site must be **built** (`npm run build`); serving the repository root direct
 Repository **Settings → Pages → Build and deployment → Source: GitHub Actions**.
 Loading screen: real staged progress (caps / renderer / game code / character / physics / first frame), timeouts, WebGPU→WebGL2 fallback
 and a retry button on fatal errors are implemented in the inline controller in `index.html` + `src/loader/loading.js`.
+
+
+## VYRA 3D Studio - progress log and hand-off (VFX / SFX / Skills)
+Owner of this part: Account 3 (Claude sessions). The animation workspace, level/map design and the integration of everything (including VFX/SFX/skills) is delegated to a partner; **please log your progress below** (newest first, one line per push: what, where, verified how).
+
+How to work with the FX system: `docs/INTEGRATION.md` (APIs for game / animation / levels), `docs/VFX-GUIDE.md` (authoring, UI + Python), `docs/FX.md` (feature list and an honest verified / not-verified list), `docs/SCRIPTING.md` (Python console), `tools/fx-cli.mjs` (headless CLI), `npm test` (the tests, FX core runs in Node).
+
+Done so far (all on main): VFX v2 (modules, sub-emitters, ribbon trails, point lights, mesh particles with procedural rocks, billow dust, soft particles, curl noise, scene collision, runtime mods), SFX v2 (FM/pulse/sample layers, effects chain, 3D audio, LFO, spectrogram), Skill timeline, Python console, emitter templates.
+
+### Partner log
+- (add entries here)

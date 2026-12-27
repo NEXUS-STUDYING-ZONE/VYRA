@@ -23,7 +23,7 @@ export class ParticleSim {
   constructor(em) { this.em = em; this.reset(); }
   reset() {
     const n = this.em.maxParticles;
-    this.cap = n; this.count = 0; this.time = 0; this.acc = 0; this.burstDone = new Set(); this.deaths = []; this.hits = []; this.pending = 0; this.colliders = []; this.origin = null;
+    this.cap = n; this.count = 0; this.time = 0; this.acc = 0; this.burstDone = new Set(); this.deaths = []; this.hits = []; this.pending = 0; this.colliders = []; this.origin = null; this.mods = { scale: 1, speed: 1, intensity: 1, rate: 1, life: 1, tint: [1, 1, 1] };
     this.rand = rng(this.em.seed || 1); this.basis = basisFromY(this.em.direction || [0, 1, 0], new Float32Array(9));
     this.pos = new Float32Array(n * 3); this.vel = new Float32Array(n * 3);
     this.age = new Float32Array(n); this.life = new Float32Array(n);
@@ -64,13 +64,13 @@ export class ParticleSim {
     const rot = (x, y, z, o) => { o[0] = B[0] * x + B[1] * y + B[2] * z; o[1] = B[3] * x + B[4] * y + B[5] * z; o[2] = B[6] * x + B[7] * y + B[8] * z; };
     const P = this._q || (this._q = [0, 0, 0]), V = this._v || (this._v = [0, 0, 0]);
     rot(p[0], p[1], p[2], P); rot(p[3], p[4], p[5], V);
-    const sp = r.range(e.speed[0], e.speed[1]), w = e.space === 'world' && origin, j = i * 3, inh = e.velocityInheritance || 0;
+    const M = this.mods, sp = r.range(e.speed[0], e.speed[1]) * M.speed * M.scale, w = e.space === 'world' && origin, j = i * 3, inh = e.velocityInheritance || 0;
     const ox = at ? at[0] : w ? origin[0] : 0, oy = at ? at[1] : w ? origin[1] : 0, oz = at ? at[2] : w ? origin[2] : 0;
-    this.pos[j] = P[0] + ox; this.pos[j + 1] = P[1] + oy; this.pos[j + 2] = P[2] + oz;
+    this.pos[j] = P[0] * M.scale + ox; this.pos[j + 1] = P[1] * M.scale + oy; this.pos[j + 2] = P[2] * M.scale + oz;
     this.vel[j] = V[0] * sp + (ownerVel ? ownerVel[0] * inh : 0); this.vel[j + 1] = V[1] * sp + (ownerVel ? ownerVel[1] * inh : 0); this.vel[j + 2] = V[2] * sp + (ownerVel ? ownerVel[2] * inh : 0);
     if (this.S) this.hn[i] = 0;
-    this.age[i] = 0; this.life[i] = Math.max(1e-3, r.range(e.life[0], e.life[1]));
-    this.size0[i] = r.range(e.size[0], e.size[1]); this.rot[i] = r.range(e.rotation[0], e.rotation[1]) * D2R; this.spin[i] = r.range(e.spin[0], e.spin[1]) * D2R; this.seed[i] = r();
+    this.age[i] = 0; this.life[i] = Math.max(1e-3, r.range(e.life[0], e.life[1]) * M.life);
+    this.size0[i] = r.range(e.size[0], e.size[1]) * M.scale; this.rot[i] = r.range(e.rotation[0], e.rotation[1]) * D2R; this.spin[i] = r.range(e.spin[0], e.spin[1]) * D2R; this.seed[i] = r();
     const fb = e.flipbook, N = (FL[fb?.layout] || 1) ** 2; this.frame0[i] = fb?.startRandom ? Math.floor(r() * N) : 0; this.fps[i] = fb ? r.range(fb.fps[0], fb.fps[1]) : 0;
     return true;
   }
@@ -120,7 +120,7 @@ export class ParticleSim {
     const active = e.enabled && effectTime >= e.start && (e.loop || effectTime <= e.start + e.duration);
     if (active) {
       const ph = e.duration > 0 ? clamp((effectTime - e.start) / e.duration) : 0;
-      this.acc += e.rate * sampleCurve(e.rateCurve || [[0, 1]], ph) * dt;
+      this.acc += e.rate * this.mods.rate * sampleCurve(e.rateCurve || [[0, 1]], ph) * dt;
       while (this.acc >= 1) { this.acc -= 1; this.spawn(origin, ownerVel); }
       e.bursts.forEach((b, bi) => { if (effectTime >= e.start + b.t && !this.burstDone.has(bi)) { this.burstDone.add(bi); for (let k = 0; k < b.count; k++) this.spawn(origin, ownerVel); } });
     }
@@ -182,8 +182,8 @@ export class ParticleSim {
     if (cs?.enabled) { const c2 = this._c2 || (this._c2 = [0, 0, 0, 1]); sampleGradient(cs.gradient, clamp(spd / (cs.max || 1)), c2); out.c[0] = c2[0]; out.c[1] = c2[1]; out.c[2] = c2[2]; }
     out.w = sq < 0 ? s * (1 - sq) : s; out.h = sq > 0 ? s * (1 + sq) : s; out.size = s;
     const le = clamp(e.lightEmission ?? (e.blend === 'additive' ? 1 : 0)), al = a * out.c[3];
-    const m = al * e.intensity;                                      // premultiplied colour: additive part comes from lightEmission, alpha-blend part from (1-le)
-    out.alpha = al * (1 - le); out.r = out.c[0] * m; out.g = out.c[1] * m; out.b = out.c[2] * m;
+    const m = al * e.intensity * this.mods.intensity, T = this.mods.tint;                                      // premultiplied colour: additive part comes from lightEmission, alpha-blend part from (1-le)
+    out.alpha = al * (1 - le); out.r = out.c[0] * m * T[0]; out.g = out.c[1] * m * T[1]; out.b = out.c[2] * m * T[2];
     const fb = e.flipbook, N = (FL[fb?.layout] || 1) ** 2; let f = 0;
     if (N > 1) {
       const t = this.age[i] * this.fps[i];
@@ -196,6 +196,8 @@ export class ParticleSim {
 
 /** a whole effect: one sim per emitter + a clock; loops or reports done; routes onDeath sub-emitter spawns */
 export class EffectSim {
+  /** game-side tuning of one playing effect: { scale, speed, intensity, rate, life, tint:[r,g,b] } (all optional, 1 = authored). Applies to particles spawned after the call (intensity/tint: immediately). */
+  setMods(m = {}) { for (const s of this.sims) s.mods = { scale: 1, speed: 1, intensity: 1, rate: 1, life: 1, ...m, tint: m.tint || [1, 1, 1] }; return this; }
   constructor(fx) { this.colliders = []; this.fx = fx; this.sims = fx.emitters.map(e => new ParticleSim(e)); this.time = 0; this.playing = true; this.byName = new Map(this.sims.map(s => [s.em.name, s])); }
   reset() { this.time = 0; this.sims.forEach(s => s.reset()); }
   step(dt, origin = null) {

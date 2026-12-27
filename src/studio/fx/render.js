@@ -143,7 +143,7 @@ class TrailView {
 class LightView {
   constructor(sim) { this.sim = sim; const L = sim.em.light; this.light = new THREE.PointLight(new THREE.Color(L.color), 0, L.range, 2); this.light.userData.internal = true; this.t = Math.random() * 100; }
   update(dt) {
-    const s = this.sim, L = s.em.light, n = s.count; this.t += dt; this.light.color.set(L.color); this.light.distance = L.range;
+    const s = this.sim, L = s.em.light, n = s.count; this.t += dt; this.light.color.set(L.color); this.light.distance = L.range * (s.mods.scale || 1);
     if (!n) { this.light.intensity = 0; return; }
     let x = 0, y = 0, z = 0;
     for (let i = 0; i < n; i++) { x += s.pos[i * 3]; y += s.pos[i * 3 + 1]; z += s.pos[i * 3 + 2]; }
@@ -156,8 +156,8 @@ class LightView {
 
 /** a playing effect in the scene. group.position/rotation place it; world-space emitters leave trails behind it */
 export class FxInstance {
-  constructor(fx) {
-    this.fx = fx; this.sim = new EffectSim(fx); this.group = new THREE.Group(); this.group.name = 'fx:' + fx.name; this.group.userData.internal = true;
+  constructor(fx, mods = null) {
+    this.fx = fx; this.sim = new EffectSim(fx); if (mods) this.sim.setMods(mods); this.group = new THREE.Group(); this.group.name = 'fx:' + fx.name; this.group.userData.internal = true;
     this.views = this.sim.sims.map(s => { const v = new EmitterView(s); this.group.add(v.mesh); return v; });
     this.trails = this.sim.sims.filter(s => s.S).map(s => { const v = new TrailView(s); this.group.add(v.mesh); return v; });
     this.lights = this.sim.sims.filter(s => s.em.light?.enabled).map(s => { const v = new LightView(s); this.group.add(v.light); return v; });

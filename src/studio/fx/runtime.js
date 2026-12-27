@@ -53,8 +53,8 @@ export class FxRuntime {
   restart() { this.preview?.sim.reset(); this.running = true; this.vp.invalidate(); }
   togglePlay() { this.running = !this.running; this.vp.invalidate(); return this.running; }
   /** fire-and-forget instance (used by the skill player); removed automatically when finished */
-  spawn(doc, pos = null) {
-    const i = new FxInstance({ ...doc, loop: false }); if (pos) i.group.position.fromArray(pos);
+  spawn(doc, pos = null, mods = null) {
+    const i = new FxInstance({ ...doc, loop: false }, mods); if (pos) i.group.position.fromArray(pos);
     this.root.add(i.group); this.shots.add(i); return i;
   }
   clearShots() { for (const s of this.shots) s.dispose(); this.shots.clear(); this.vp.invalidate(); }
